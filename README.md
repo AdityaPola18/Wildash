@@ -1,6 +1,32 @@
-# WiLDash_full
+# WiLDash Web Application
 
-# Charlotte GIS Web Application Introduction...
+## Introduction
+WiLDash is a web-based Geographic Information System (GIS) application that processes and displays WiFi access point data. It helps analyze WiFi network data and show it on maps.
+
+### What it does:
+The system handles different types of data files, including WiFi access point logs and location information. Users can upload CSV files, ZIP files, or log files containing WiFi access point data. The system automatically processes these files to find meaningful patterns about how clients move between access points and use the network.
+Location mapping:
+WiFi access point logs usually don't include location information. If users can provide a CSV file with geographic location data, the system can build actual maps showing where access points are located.
+
+### System structure:
+
+Backend: Uses Django REST API with SQLite database for data storage. Provides APIs for user login, data upload, and data retrieval.
+
+Frontend: Built with React and Material-UI. Offers easy-to-use interfaces for uploading data and interactive visualizations using D3.js, Leaflet maps, and Recharts.
+
+### Data processing:
+The backend can handle multiple data formats through set methods, including:
+
+Core WiFi connection logs (timestamps, AP ID, device ID, operation type)
+Geographic data (AP coordinates, location information)
+
+The system automatically detects file types and extracts structured data from various log formats. Currently, it uses a manual method for testing with several test case formats. In the future, it will expand to more advanced methods, so the development keeps this area flexible for expansion.
+
+### Visualization:
+Users can view data through multiple visualization types: Interactive maps, Network diagrams, Time analysis charts, and Statistical dashboards
+
+### User authentication:
+The application includes a complete authentication system with user registration, login, and JWT-based session management. Users can create upload sessions to organize data, track file uploads, and maintain separate datasets for different analysis projects. Each user's data is isolated and secure.
 
 ## Prerequisites
 
