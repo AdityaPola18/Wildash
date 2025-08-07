@@ -62,14 +62,33 @@ const Results = () => {
           throw new Error('Authentication token not found');
         }
 
-        // Fetch data from your API
-        const response = await axios.get('http://localhost:8000/api/data/latest-upload/', {
-          headers: {
-            'Authorization': `Bearer ${tokens.access}`
-          }
-        });
+        const headers = {
+          'Authorization': `Bearer ${tokens.access}`
+        };
 
-        setAnalysisData(response.data);
+        // Fetch core and geo data
+        const [coreResponse, geoResponse] = await Promise.all([
+          axios.get('http://localhost:8000/api/data/core/?limit=1000', { headers }),
+          axios.get('http://localhost:8000/api/data/geo/?limit=100', { headers })
+        ]);
+
+        // Process data for visualization
+        const coreData = coreResponse.data;
+        const geoData = geoResponse.data;
+
+        // Create mock visualization data structure
+        const processedData = {
+          mapData: geoData,
+          flowData: {
+            nodes: [...new Set(coreData.map(item => item.ap_id))].map(ap => ({ id: ap })),
+            links: []
+          },
+          timeData: processTimeData(coreData),
+          apData: processApData(coreData),
+          coreData: coreData // Add raw core data for NetworkFlowDiagram
+        };
+
+        setAnalysisData(processedData);
       } catch (error) {
         console.error('Error fetching data:', error);
         setError(
@@ -85,6 +104,53 @@ const Results = () => {
       fetchData();
     }
   }, [user]);
+
+  // Helper function to process time data
+  const processTimeData = (coreData) => {
+    const hourlyData = {};
+
+    coreData.forEach(record => {
+      const date = new Date(record.timestamp);
+      const hour = date.getHours();
+
+      if (!hourlyData[hour]) {
+        hourlyData[hour] = { hour, connections: 0, disconnections: 0 };
+      }
+
+      if (record.action_type === 'connection' || record.action_type === 'connect') {
+        hourlyData[hour].connections++;
+      } else {
+        hourlyData[hour].disconnections++;
+      }
+    });
+
+    return Object.values(hourlyData).sort((a, b) => a.hour - b.hour);
+  };
+
+  // Helper function to process AP data
+  const processApData = (coreData) => {
+    const apData = {};
+
+    coreData.forEach(record => {
+      if (!apData[record.ap_id]) {
+        apData[record.ap_id] = {
+          name: record.ap_id,
+          connections: 0,
+          disconnections: 0,
+          total: 0
+        };
+      }
+
+      if (record.action_type === 'connection' || record.action_type === 'connect') {
+        apData[record.ap_id].connections++;
+      } else {
+        apData[record.ap_id].disconnections++;
+      }
+      apData[record.ap_id].total++;
+    });
+
+    return Object.values(apData);
+  };
 
   return (
     <Container maxWidth="xl" sx={{ mt: 4 }}>
@@ -130,7 +196,7 @@ const Results = () => {
 
           <TabPanel value={value} index={1}>
             <Box sx={{ height: '600px', bgcolor: 'background.paper', p: 2, borderRadius: 1 }}>
-              <NetworkFlowDiagram data={analysisData.flowData} />
+              <NetworkFlowDiagram data={analysisData.flowData} rawData={analysisData.coreData} />
             </Box>
           </TabPanel>
 

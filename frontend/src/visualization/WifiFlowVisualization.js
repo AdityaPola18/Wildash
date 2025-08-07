@@ -1,12 +1,22 @@
 import React, { useState, useMemo } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import {
+  Box,
+  Typography,
+  Button,
+  ButtonGroup,
+  Paper,
+  Grid,
+  Card,
+  CardContent
+} from '@mui/material';
 
 const WifiFlowVisualization = ({ data }) => {
   const [viewMode, setViewMode] = useState('apComparison');
   const apStats = Array.isArray(data) ? data : [];
   const loading = !data || data.length === 0;
 
-  // 处理 AP 统计数据
+  // Process AP statistics data
   const processedApStats = useMemo(() => {
     if (loading) return [];
 
@@ -19,26 +29,32 @@ const WifiFlowVisualization = ({ data }) => {
   }, [apStats, loading]);
 
   if (loading) {
-    return <div>Loading visualization data...</div>;
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 300 }}>
+        <Typography>Loading visualization data...</Typography>
+      </Box>
+    );
   }
 
   return (
-    <div className="flex flex-col w-full">
-      <div className="p-4 bg-white rounded-lg shadow mb-6">
-        <h2 className="text-xl font-semibold mb-4">WiFi Device Flow Visualization</h2>
+    <Box sx={{ width: '100%' }}>
+      <Paper sx={{ p: 3, mb: 3 }}>
+        <Typography variant="h5" gutterBottom>
+          WiFi Device Flow Visualization
+        </Typography>
 
-        <div className="mb-4">
-          <div className="flex gap-2">
-            <button
-              className={`px-4 py-2 rounded ${viewMode === 'apComparison' ? 'bg-blue-600 text-white' : 'bg-gray-200'}`}
+        <Box sx={{ mb: 3 }}>
+          <ButtonGroup variant="contained">
+            <Button
+              variant={viewMode === 'apComparison' ? 'contained' : 'outlined'}
               onClick={() => setViewMode('apComparison')}
             >
               AP Comparison
-            </button>
-          </div>
-        </div>
+            </Button>
+          </ButtonGroup>
+        </Box>
 
-        <div className="h-96">
+        <Box sx={{ height: 400 }}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={processedApStats}
@@ -66,25 +82,39 @@ const WifiFlowVisualization = ({ data }) => {
               <Bar dataKey="disconnections" fill="#f44336" name="Disconnections" />
             </BarChart>
           </ResponsiveContainer>
-        </div>
-      </div>
+        </Box>
+      </Paper>
 
-      <div className="p-4 bg-white rounded-lg shadow">
-        <h3 className="text-lg font-semibold mb-2">AP Activity Summary</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {processedApStats.map(ap => (
-            <div key={ap.name} className="p-3 border rounded">
-              <h4 className="font-medium">{ap.name}</h4>
-              <div className="mt-2 text-sm">
-                <div>Total Events: {ap.total}</div>
-                <div className="text-green-600">Connections: {ap.connections}</div>
-                <div className="text-red-600">Disconnections: {ap.disconnections}</div>
-              </div>
-            </div>
+      <Paper sx={{ p: 3 }}>
+        <Typography variant="h6" gutterBottom>
+          AP Activity Summary
+        </Typography>
+        <Grid container spacing={2}>
+          {processedApStats.map((ap, index) => (
+            <Grid item xs={12} md={6} lg={4} key={index}>
+              <Card>
+                <CardContent>
+                  <Typography variant="h6" component="h4" gutterBottom>
+                    {ap.name}
+                  </Typography>
+                  <Box sx={{ mt: 1 }}>
+                    <Typography variant="body2">
+                      Total Events: {ap.total}
+                    </Typography>
+                    <Typography variant="body2" sx={{ color: 'success.main' }}>
+                      Connections: {ap.connections}
+                    </Typography>
+                    <Typography variant="body2" sx={{ color: 'error.main' }}>
+                      Disconnections: {ap.disconnections}
+                    </Typography>
+                  </Box>
+                </CardContent>
+              </Card>
+            </Grid>
           ))}
-        </div>
-      </div>
-    </div>
+        </Grid>
+      </Paper>
+    </Box>
   );
 };
 

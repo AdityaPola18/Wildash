@@ -1,91 +1,33 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
 const TimePatternAnalysis = ({ data: initialData }) => {
   const [viewMode, setViewMode] = useState('hourly');
   const [selectedAp, setSelectedAp] = useState('all');
-  const [apList, setApList] = useState(['all']);
-  const [processedData, setProcessedData] = useState([]);
 
-  // 处理数据
-  useEffect(() => {
+  // Process and filter data
+  const { processedData, apList } = useMemo(() => {
     if (!initialData || initialData.length === 0) {
-      setProcessedData([]);
-      setApList(['all']);
-      return;
+      return { processedData: [], apList: ['all'] };
     }
 
-    // 确保数据有小时和连接/断开连接信息
-    const processedHourlyData = initialData.map(item => ({
-      hour: item.hour !== undefined ? item.hour : 0,
-      connections: item.connections || 0,
-      disconnections: item.disconnections || 0,
-      total: (item.connections || 0) + (item.disconnections || 0)
-    }));
-
-    // 按小时排序
-    const sortedData = processedHourlyData.sort((a, b) => a.hour - b.hour);
-
-    // 提取唯一的AP列表
+    // Get unique APs
     const uniqueAps = ['all', ...new Set(initialData.map(item => item.ap_id || 'Unknown'))];
 
-    setApList(uniqueAps);
-    setProcessedData(sortedData);
-  }, [initialData]);
-
-  // 过滤数据
-  const filteredData = useMemo(() => {
-    if (selectedAp === 'all') return processedData;
-    return processedData.filter(item => item.ap_id === selectedAp);
-  }, [processedData, selectedAp]);
-
-  // 渲染图表
-  const renderChart = () => {
-    if (filteredData.length === 0) {
-      return <div className="text-center text-gray-500">No data available</div>;
+    // Filter data by selected AP
+    let filteredData = initialData;
+    if (selectedAp !== 'all') {
+      filteredData = initialData.filter(item => item.ap_id === selectedAp);
     }
 
-    // 找出最大值用于缩放
-    const maxValue = Math.max(
-      ...filteredData.map(d => Math.max(d.connections, d.disconnections)),
-      1 // 避免除零错误
-    );
+    // Sort by hour
+    const sortedData = filteredData.sort((a, b) => a.hour - b.hour);
 
-    return (
-      <div className="w-full h-full flex flex-col">
-        <div className="flex-grow flex items-end h-64">
-          {filteredData.map((item, index) => (
-            <div key={index} className="flex-1 flex flex-col items-center">
-              <div
-                className="w-full bg-blue-500"
-                style={{
-                  height: `${(item.connections / maxValue) * 100}%`,
-                  minHeight: item.connections > 0 ? '4px' : '0'
-                }}
-              />
-              <div
-                className="w-full bg-red-500"
-                style={{
-                  height: `${(item.disconnections / maxValue) * 100}%`,
-                  minHeight: item.disconnections > 0 ? '4px' : '0'
-                }}
-              />
-              <div className="text-xs mt-1">{item.hour}:00</div>
-            </div>
-          ))}
-        </div>
-        <div className="flex justify-center mt-2">
-          <div className="flex items-center mr-4">
-            <div className="w-4 h-4 bg-blue-500 mr-2" />
-            <span>Connections</span>
-          </div>
-          <div className="flex items-center">
-            <div className="w-4 h-4 bg-red-500 mr-2" />
-            <span>Disconnections</span>
-          </div>
-        </div>
-      </div>
-    );
-  };
+    return {
+      processedData: sortedData,
+      apList: uniqueAps
+    };
+  }, [initialData, selectedAp]);
 
   return (
     <div className="w-full">
@@ -113,12 +55,37 @@ const TimePatternAnalysis = ({ data: initialData }) => {
           </select>
         </div>
       </div>
-      <div className="border rounded p-4">
-        {renderChart()}
+
+      <div className="border rounded p-4 bg-white">
+        {processedData.length === 0 ? (
+          <div className="text-center text-gray-500 py-8">No data available</div>
+        ) : (
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={processedData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis
+                dataKey="hour"
+                tickFormatter={(value) => `${value}:00`}
+              />
+              <YAxis />
+              <Tooltip
+                labelFormatter={(value) => `Hour: ${value}:00`}
+                formatter={(value, name) => [
+                  value,
+                  name === 'connections' ? 'Connections' : 'Disconnections'
+                ]}
+              />
+              <Legend />
+              <Bar dataKey="connections" fill="#4caf50" name="Connections" />
+              <Bar dataKey="disconnections" fill="#f44336" name="Disconnections" />
+            </BarChart>
+          </ResponsiveContainer>
+        )}
       </div>
+
       <div className="mt-4 text-sm text-gray-600">
         <p>This chart shows connection and disconnection patterns over time.</p>
-        <p>Blue bars represent new connections, red bars show disconnections.</p>
+        <p>Green bars represent new connections, red bars show disconnections.</p>
       </div>
     </div>
   );
