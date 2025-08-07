@@ -12,7 +12,7 @@
 ### 1. Backend Setup
 
 ```bash
-# Install Python dependencies
+# Open a new terminal and install Python dependencies
 cd backend
 pip install -r requirements.txt
 
@@ -30,7 +30,7 @@ python manage.py runserver
 ### 2. Frontend Setup
 
 ```bash
-# Navigate to frontend directory
+# Open a new terminal and navigate to frontend directory
 cd frontend
 
 # Install Node.js dependencies
