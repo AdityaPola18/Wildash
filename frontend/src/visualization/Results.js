@@ -1,14 +1,7 @@
 // src/visualization/Results.js
 import React, { useState, useEffect } from 'react';
 import {
-  Box,
-  Container,
-  Tab,
-  Tabs,
-  Typography,
-  Paper,
-  CircularProgress,
-  Alert
+  Box, Container, Tab, Tabs, Typography, Paper, CircularProgress, Alert
 } from '@mui/material';
 import MapIcon from '@mui/icons-material/Map';
 import TimelineIcon from '@mui/icons-material/Timeline';
@@ -21,103 +14,70 @@ import WifiFlowVisualization from './WifiFlowVisualization';
 import axios from 'axios';
 import { useAuth } from '../authentication/AuthContext';
 
-function TabPanel({ children, value, index, ...other }) {
-  return (
-    <div
-      role="tabpanel"
-      hidden={value !== index}
-      id={`tabpanel-${index}`}
-      aria-labelledby={`tab-${index}`}
-      {...other}
-    >
-      {value === index && (
-        <Box sx={{ p: 3 }}>
-          <Typography component="div">{children}</Typography>
-        </Box>
-      )}
-    </div>
-  );
-}
+const TabPanel = ({ children, value, index }) => (
+  <div hidden={value !== index}>
+    {value === index && <Box sx={{ p: 3 }}>{children}</Box>}
+  </div>
+);
+
+const TABS = [
+  { icon: <MapIcon />, label: 'Map Visualization' },
+  { icon: <DeviceIcon />, label: 'Network Flow' },
+  { icon: <TimelineIcon />, label: 'Time Analysis' },
+  { icon: <BarChartIcon />, label: 'AP Statistics' },
+];
 
 const Results = () => {
-  const [value, setValue] = useState(0);
+  const [activeTab, setActiveTab] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [analysisData, setAnalysisData] = useState(null);
+  const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const { user } = useAuth();
 
-  const handleChange = (event, newValue) => {
-    setValue(newValue);
-  };
-
   useEffect(() => {
     const fetchData = async () => {
+      if (!user) return;
+
       setLoading(true);
       setError(null);
 
       try {
-        // Get JWT token
-        const tokens = JSON.parse(localStorage.getItem('tokens'));
-        if (!tokens || !tokens.access) {
-          throw new Error('Authentication token not found');
-        }
+        const tokens = JSON.parse(localStorage.getItem('tokens') || '{}');
+        const headers = { 'Authorization': `Bearer ${tokens.access}` };
 
-        const headers = {
-          'Authorization': `Bearer ${tokens.access}`
-        };
-
-        // Fetch core and geo data
         const [coreResponse, geoResponse] = await Promise.all([
           axios.get('http://localhost:8000/api/data/core/?limit=1000', { headers }),
           axios.get('http://localhost:8000/api/data/geo/?limit=100', { headers })
         ]);
 
-        // Process data for visualization
-        const coreData = coreResponse.data;
-        const geoData = geoResponse.data;
+        setData({
+          core: coreResponse.data,
+          geo: geoResponse.data,
+          timeData: processTimeData(coreResponse.data),
+          apData: processApData(coreResponse.data),
+        });
 
-        // Create mock visualization data structure
-        const processedData = {
-          mapData: geoData,
-          flowData: {
-            nodes: [...new Set(coreData.map(item => item.ap_id))].map(ap => ({ id: ap })),
-            links: []
-          },
-          timeData: processTimeData(coreData),
-          apData: processApData(coreData),
-          coreData: coreData // Add raw core data for NetworkFlowDiagram
-        };
-
-        setAnalysisData(processedData);
       } catch (error) {
-        console.error('Error fetching data:', error);
-        setError(
-          error.response?.data?.message ||
-          'Failed to load visualization data. Please try again later.'
-        );
+        setError('Failed to load visualization data. Please try again later.');
       } finally {
         setLoading(false);
       }
     };
 
-    if (user) {
-      fetchData();
-    }
+    fetchData();
   }, [user]);
 
-  // Helper function to process time data
+  // Process time data for visualization
   const processTimeData = (coreData) => {
     const hourlyData = {};
 
     coreData.forEach(record => {
-      const date = new Date(record.timestamp);
-      const hour = date.getHours();
-
+      const hour = new Date(record.timestamp).getHours();
       if (!hourlyData[hour]) {
         hourlyData[hour] = { hour, connections: 0, disconnections: 0 };
       }
 
-      if (record.action_type === 'connection' || record.action_type === 'connect') {
+      if (record.action_type.includes('connect')) {
         hourlyData[hour].connections++;
       } else {
         hourlyData[hour].disconnections++;
@@ -127,7 +87,7 @@ const Results = () => {
     return Object.values(hourlyData).sort((a, b) => a.hour - b.hour);
   };
 
-  // Helper function to process AP data
+  // Process AP data for visualization
   const processApData = (coreData) => {
     const apData = {};
 
@@ -141,7 +101,7 @@ const Results = () => {
         };
       }
 
-      if (record.action_type === 'connection' || record.action_type === 'connect') {
+      if (record.action_type.includes('connect')) {
         apData[record.ap_id].connections++;
       } else {
         apData[record.ap_id].disconnections++;
@@ -152,67 +112,65 @@ const Results = () => {
     return Object.values(apData);
   };
 
+  if (loading) {
+    return (
+      <Container maxWidth="xl" sx={{ mt: 4, display: 'flex', justifyContent: 'center' }}>
+        <CircularProgress />
+      </Container>
+    );
+  }
+
+  if (error) {
+    return (
+      <Container maxWidth="xl" sx={{ mt: 4 }}>
+        <Alert severity="error">{error}</Alert>
+      </Container>
+    );
+  }
+
+  if (!data) {
+    return (
+      <Container maxWidth="xl" sx={{ mt: 4 }}>
+        <Paper sx={{ p: 3 }}>
+          <Typography>No data found. Please upload WiFi data files to see visualizations.</Typography>
+        </Paper>
+      </Container>
+    );
+  }
+
   return (
     <Container maxWidth="xl" sx={{ mt: 4 }}>
-      <Typography variant="h4" gutterBottom>
-        Analysis Results
-      </Typography>
+      <Typography variant="h4" gutterBottom>Analysis Results</Typography>
 
       <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-        <Tabs
-          value={value}
-          onChange={handleChange}
-          variant="fullWidth"
-          aria-label="analysis results tabs"
-        >
-          <Tab icon={<MapIcon />} label="Map Visualization" />
-          <Tab icon={<DeviceIcon />} label="Network Flow" />
-          <Tab icon={<TimelineIcon />} label="Time Analysis" />
-          <Tab icon={<BarChartIcon />} label="AP Statistics" />
+        <Tabs value={activeTab} onChange={(e, newValue) => setActiveTab(newValue)} variant="fullWidth">
+          {TABS.map((tab, index) => (
+            <Tab key={index} icon={tab.icon} label={tab.label} />
+          ))}
         </Tabs>
       </Box>
 
-      {loading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', my: 4 }}>
-          <CircularProgress />
+      <TabPanel value={activeTab} index={0}>
+        <MapVisualization data={data.geo} />
+      </TabPanel>
+
+      <TabPanel value={activeTab} index={1}>
+        <Box sx={{ height: '600px', bgcolor: 'background.paper', p: 2, borderRadius: 1 }}>
+          <NetworkFlowDiagram rawData={data.core} />
         </Box>
-      ) : error ? (
-        <Paper sx={{ p: 3, my: 2, bgcolor: '#ffebee' }}>
-          <Alert severity="error">{error}</Alert>
-        </Paper>
-      ) : !analysisData ? (
-        <Paper sx={{ p: 3, my: 2 }}>
-          <Typography>
-            No data found. Please upload WiFi data files to see visualizations.
-          </Typography>
-        </Paper>
-      ) : (
-        <>
-          <TabPanel value={value} index={0}>
-            <Box sx={{ bgcolor: 'background.paper', borderRadius: 1 }}>
-              <MapVisualization data={analysisData.mapData} />
-            </Box>
-          </TabPanel>
+      </TabPanel>
 
-          <TabPanel value={value} index={1}>
-            <Box sx={{ height: '600px', bgcolor: 'background.paper', p: 2, borderRadius: 1 }}>
-              <NetworkFlowDiagram data={analysisData.flowData} rawData={analysisData.coreData} />
-            </Box>
-          </TabPanel>
+      <TabPanel value={activeTab} index={2}>
+        <Box sx={{ height: '600px', bgcolor: 'background.paper', p: 2, borderRadius: 1 }}>
+          <TimePatternAnalysis data={data.timeData} />
+        </Box>
+      </TabPanel>
 
-          <TabPanel value={value} index={2}>
-            <Box sx={{ height: '600px', bgcolor: 'background.paper', p: 2, borderRadius: 1 }}>
-              <TimePatternAnalysis data={analysisData.timeData} />
-            </Box>
-          </TabPanel>
-
-          <TabPanel value={value} index={3}>
-            <Box sx={{ height: '600px', bgcolor: 'background.paper', p: 2, borderRadius: 1 }}>
-              <WifiFlowVisualization data={analysisData.apData} />
-            </Box>
-          </TabPanel>
-        </>
-      )}
+      <TabPanel value={activeTab} index={3}>
+        <Box sx={{ height: '600px', bgcolor: 'background.paper', p: 2, borderRadius: 1 }}>
+          <WifiFlowVisualization data={data.apData} />
+        </Box>
+      </TabPanel>
     </Container>
   );
 };

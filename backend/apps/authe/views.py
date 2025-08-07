@@ -1,54 +1,53 @@
 # apps/authe/views.py
-from rest_framework import viewsets, status
-from rest_framework.decorators import action
+from rest_framework import status
+from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework_simplejwt.tokens import RefreshToken
-from drf_spectacular.utils import extend_schema
 from .serializers import UserSerializer, RegisterSerializer, LoginSerializer
-from .models import User
 
 
-class AuthViewSet(viewsets.ViewSet):
-    @extend_schema(
-        request=RegisterSerializer,
-        responses={201: UserSerializer}
-    )
-    @action(detail=False, methods=['post'], permission_classes=[AllowAny])
-    def register(self, request):
-        """
-        Register a new user with the provided details.
-        Returns user data and authentication tokens on success.
-        """
-        serializer = RegisterSerializer(data=request.data)
+class AuthViewSet(APIView):
+    """Simplified authentication endpoints"""
 
-        if serializer.is_valid():
-            try:
-                user = serializer.save()
-                refresh = RefreshToken.for_user(user)
+    def post(self, request):
+        """Handle registration and login based on endpoint"""
+        action = request.path.split('/')[-2]  # Get action from URL
 
-                return Response({
-                    'user': UserSerializer(user).data,
-                    'tokens': {
-                        'refresh': str(refresh),
-                        'access': str(refresh.access_token),
-                    }
-                }, status=status.HTTP_201_CREATED)
-            except Exception as e:
-                return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        if action == 'register':
+            return self._handle_register(request)
+        elif action == 'login':
+            return self._handle_login(request)
+        elif action == 'refresh':
+            return self._handle_refresh(request)
         else:
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'error': 'Invalid action'}, status=status.HTTP_400_BAD_REQUEST)
 
-    @extend_schema(
-        request=LoginSerializer,
-        responses={200: UserSerializer}
-    )
-    @action(detail=False, methods=['post'], permission_classes=[AllowAny])
-    def login(self, request):
-        """
-        Authenticate a user with username and password.
-        Returns user data and authentication tokens on success.
-        """
+    def get(self, request):
+        """Get current user info"""
+        if not request.user.is_authenticated:
+            return Response({'error': 'Not authenticated'}, status=status.HTTP_401_UNAUTHORIZED)
+
+        serializer = UserSerializer(request.user)
+        return Response(serializer.data)
+
+    def _handle_register(self, request):
+        """Handle user registration"""
+        serializer = RegisterSerializer(data=request.data)
+        if serializer.is_valid():
+            user = serializer.save()
+            refresh = RefreshToken.for_user(user)
+            return Response({
+                'user': UserSerializer(user).data,
+                'tokens': {
+                    'refresh': str(refresh),
+                    'access': str(refresh.access_token),
+                }
+            }, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def _handle_login(self, request):
+        """Handle user login"""
         serializer = LoginSerializer(data=request.data)
         if serializer.is_valid():
             user = serializer.validated_data
@@ -62,49 +61,11 @@ class AuthViewSet(viewsets.ViewSet):
             })
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    @extend_schema(
-        request={'application/json': {'type': 'object', 'properties': {'refresh': {'type': 'string'}}}},
-        responses={200: {'type': 'object', 'properties': {'access': {'type': 'string'}}}}
-    )
-    @action(detail=False, methods=['post'], permission_classes=[AllowAny])
-    def refresh(self, request):
-        """
-        Refresh an access token using a valid refresh token.
-        """
+    def _handle_refresh(self, request):
+        """Handle token refresh"""
         try:
             refresh_token = request.data.get('refresh')
             token = RefreshToken(refresh_token)
-            return Response({
-                'access': str(token.access_token)
-            })
-        except Exception as e:
-            return Response({'error': 'Invalid refresh token'},
-                            status=status.HTTP_400_BAD_REQUEST)
-
-    @extend_schema(
-        responses={200: UserSerializer}
-    )
-    @action(detail=False, methods=['get'], permission_classes=[IsAuthenticated])
-    def me(self, request):
-        """
-        Get the current user's details.
-        Requires authentication.
-        """
-        serializer = UserSerializer(request.user)
-        return Response(serializer.data)
-
-    @extend_schema(
-        request=UserSerializer,
-        responses={200: UserSerializer}
-    )
-    @action(detail=False, methods=['put'], permission_classes=[IsAuthenticated])
-    def update_profile(self, request):
-        """
-        Update the current user's profile information.
-        Requires authentication.
-        """
-        serializer = UserSerializer(request.user, data=request.data, partial=True)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'access': str(token.access_token)})
+        except Exception:
+            return Response({'error': 'Invalid refresh token'}, status=status.HTTP_400_BAD_REQUEST)

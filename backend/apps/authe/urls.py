@@ -1,11 +1,10 @@
 # apps/authe/urls.py
-from django.urls import path, include
-from rest_framework.routers import DefaultRouter
+from django.urls import path
 from .views import AuthViewSet
 
-router = DefaultRouter()
-router.register(r'authe', AuthViewSet, basename='authe')
-
 urlpatterns = [
-    path('', include(router.urls)),
+    path('register/', AuthViewSet.as_view(), name='register'),
+    path('login/', AuthViewSet.as_view(), name='login'),
+    path('refresh/', AuthViewSet.as_view(), name='refresh'),
+    path('me/', AuthViewSet.as_view(), name='me'),
 ]

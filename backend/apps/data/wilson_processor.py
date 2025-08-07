@@ -10,7 +10,7 @@ from django.utils.timezone import make_aware
 from datetime import datetime
 import uuid
 import logging
-from .models import Core
+from apps.data.models import Core
 
 logger = logging.getLogger(__name__)
 
