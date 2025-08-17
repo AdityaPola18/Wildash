@@ -1,3 +1,4 @@
+// src/components/visualizations/MapView.js
 import React, { useMemo } from 'react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import L from 'leaflet';

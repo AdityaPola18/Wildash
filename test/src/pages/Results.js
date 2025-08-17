@@ -1,12 +1,14 @@
+// src/pages/Results.js
 import React, { useState, useEffect } from 'react';
 import { dataAPI } from '../api/data';
 import { processTimeData, processApData } from '../utils/helpers';
 import { Card, Alert } from '../components';
-import { MapView, TimeChart, ApChart, StatsCards } from '../components/visualizations';
+import { MapView, TimeChart, ApChart, StatsCards, NetworkFlow } from '../components/visualizations';
 
 const TABS = [
   { id: 'overview', label: 'Overview', icon: '📊' },
   { id: 'map', label: 'Map View', icon: '🗺️' },
+  { id: 'network', label: 'Network Flow', icon: '🔗' },
   { id: 'time', label: 'Time Analysis', icon: '⏰' },
   { id: 'ap', label: 'AP Statistics', icon: '📡' },
 ];
@@ -135,6 +137,15 @@ export const Results = () => {
         {activeTab === 'map' && (
           <Card className="h-[600px]">
             <MapView data={data.geo} />
+          </Card>
+        )}
+
+        {activeTab === 'network' && (
+          <Card>
+            <h3 className="text-lg font-semibold mb-4">Device Movement Network</h3>
+            <div className="h-[600px]">
+              <NetworkFlow data={data.core} />
+            </div>
           </Card>
         )}
 

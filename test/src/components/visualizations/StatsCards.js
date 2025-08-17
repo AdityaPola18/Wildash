@@ -1,3 +1,4 @@
+// src/components/visualizations/StatsCards.js
 import React from 'react';
 
 export const StatsCards = ({ data }) => {
