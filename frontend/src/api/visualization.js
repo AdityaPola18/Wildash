@@ -33,3 +33,10 @@ export const getOdFlow = (sessionId, date) => {
     date: date
   });
 };
+
+export const getMapFlow = (sessionId, date) => {
+  return getVisualizationData('map/flow', {
+    session_id: sessionId,
+    date: date
+  });
+};

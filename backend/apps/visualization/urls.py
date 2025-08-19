@@ -1,6 +1,6 @@
 # backend/apps/visualization/urls.py
 from django.urls import path
-from .views import DailyUserCountAPI, HourlyUserCountAPI, BuildingFlowsAPI, ODFlowAPI
+from .views import DailyUserCountAPI, HourlyUserCountAPI, BuildingFlowsAPI, ODFlowAPI, MapFlowAPI
 
 urlpatterns = [
     # API for Temporal Tab
@@ -12,4 +12,6 @@ urlpatterns = [
 
     # API for Network Tab
     path('network/od_flow/', ODFlowAPI.as_view(), name='od-flow'),
+    path('map/flow/', MapFlowAPI.as_view(), name='map-flow'),
+
 ]

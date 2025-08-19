@@ -3,7 +3,7 @@ import React from 'react';
 import { Routes, Route, NavLink, useSearchParams, Navigate } from 'react-router-dom';
 import Temporal from './results/Temporal';
 import Spatial from './results/Spatial';
-import Network from './results/Network';
+import Flow from './results/Flow';
 import Overview from './results/Overview';
 
 const Results = () => {
@@ -12,9 +12,9 @@ const Results = () => {
 
   const tabs = [
     { name: 'Overview', path: 'overview' },
+    { name: 'Flow', path: 'flow' },
     { name: 'Temporal', path: 'temporal' },
     { name: 'Spatial', path: 'spatial' },
-    { name: 'Network', path: 'network' },
   ];
 
   if (!sessionId) {
@@ -55,9 +55,9 @@ const Results = () => {
         <Routes>
           <Route index element={<Navigate to={`overview?session_id=${sessionId}`} />} />
           <Route path="overview" element={<Overview sessionId={sessionId} />} />
+          <Route path="flow" element={<Flow sessionId={sessionId} />} />
           <Route path="temporal" element={<Temporal sessionId={sessionId} />} />
           <Route path="spatial" element={<Spatial sessionId={sessionId} />} />
-          <Route path="network" element={<Network sessionId={sessionId} />} />
         </Routes>
       </div>
     </div>
