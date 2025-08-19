@@ -1,7 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { Card, Button, Select } from '../../components';
-import { processTimeData } from '../../utils';
 
 const TimeFilters = ({ dateRange, onDateRangeChange, resolution, onResolutionChange }) => {
   const resolutionOptions = [
