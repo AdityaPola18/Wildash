@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     'apps.authe',
     'apps.data',
     'apps.analysis',
+    'apps.visualization',
 ]
 
 MIDDLEWARE = [

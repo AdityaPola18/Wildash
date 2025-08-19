@@ -1,5 +1,5 @@
-export { Home } from './Home';
-export { Login } from './Login';
-export { Register } from './Register';
-export { Upload } from './Upload';
-export { Results } from './Results';
+export * from './Home';
+export * from './Login';
+export * from './Register';
+export { default as Upload } from './Upload';
+export { default as Results } from './Results';

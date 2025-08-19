@@ -1,76 +1,78 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { authAPI } from '../api/auth';
+// frontend/src/contexts/AuthContext.js
+import React, { createContext, useState, useEffect, useContext, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 
-const AuthContext = createContext(null);
+// --- THIS IS THE CRITICAL LINE THAT MUST BE CORRECT ---
+// We import 'authAPI' from the central '/api' index file,
+// which is responsible for assembling and exporting it.
+// The path should be '../api', NOT '../api/auth'.
+import { authAPI } from '../api';
+
+const AuthContext = createContext();
 
 export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within AuthProvider');
-  }
-  return context;
+    return useContext(AuthContext);
 };
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+    const [user, setUser] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const navigate = useNavigate();
 
-  useEffect(() => {
-    const initAuth = async () => {
-      const token = localStorage.getItem('access_token');
-      if (token) {
-        try {
-          const response = await authAPI.getMe();
-          setUser(response.data);
-        } catch {
-          localStorage.clear();
+    const logout = useCallback(() => {
+        setUser(null);
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('refresh_token');
+        navigate('/login');
+    }, [navigate]);
+
+    const checkAuth = useCallback(async () => {
+        const token = localStorage.getItem('access_token');
+        if (token) {
+            try {
+                // This call will work because 'authAPI' is now a valid object.
+                const res = await authAPI.getUser();
+                setUser(res.data);
+            } catch (error) {
+                console.error("Authentication check failed", error);
+                logout();
+            }
         }
-      }
-      setLoading(false);
+        setLoading(false);
+    }, [logout]);
+
+    useEffect(() => {
+        checkAuth();
+    }, [checkAuth]);
+
+    const login = async (username, password) => {
+        // This call will also work now.
+        const res = await authAPI.login(username, password);
+        localStorage.setItem('access_token', res.data.access);
+        localStorage.setItem('refresh_token', res.data.refresh);
+        await checkAuth();
+        navigate('/');
     };
-    initAuth();
-  }, []);
 
-  const login = async (username, password) => {
-    const response = await authAPI.login(username, password);
-    const { user, tokens } = response.data;
+    const register = async (username, password) => {
+        // This call will also work now.
+        await authAPI.register(username, password);
+        await login(username, password);
+    };
 
-    localStorage.setItem('access_token', tokens.access);
-    localStorage.setItem('refresh_token', tokens.refresh);
-    setUser(user);
+    const contextData = {
+        user,
+        loading,
+        login,
+        register,
+        logout,
+    };
 
-    return user;
-  };
-
-  const register = async (userData) => {
-    const response = await authAPI.register({
-      username: userData.username,
-      email: userData.email,
-      password: userData.password,
-      first_name: userData.firstName,
-      last_name: userData.lastName,
-      organization_type: userData.orgType,
-      organization_name: userData.orgName,
-    });
-
-    const { user, tokens } = response.data;
-
-    localStorage.setItem('access_token', tokens.access);
-    localStorage.setItem('refresh_token', tokens.refresh);
-    setUser(user);
-
-    return user;
-  };
-
-  const logout = () => {
-    localStorage.clear();
-    setUser(null);
-    window.location.href = '/login';
-  };
-
-  return (
-    <AuthContext.Provider value={{ user, login, register, logout, loading }}>
-      {children}
-    </AuthContext.Provider>
-  );
+    return (
+        <AuthContext.Provider value={contextData}>
+            {children}
+        </AuthContext.Provider>
+    );
 };
+
+export default AuthContext;

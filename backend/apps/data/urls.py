@@ -1,4 +1,4 @@
-# apps/data/urls.py
+# backend/apps/data/urls.py
 from django.urls import path
 from .views import UploadDataView, CoreDataView, GeoDataView, SessionView
 

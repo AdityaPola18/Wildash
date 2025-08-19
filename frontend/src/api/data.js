@@ -1,22 +1,14 @@
+// frontend/src/api/data.js
 import api from './config';
 
-export const dataAPI = {
-  upload: (file, type = 'all') => {
+export const uploadData = (file, type) => {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('type', type);
-
-    return api.post('/api/data/upload/', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
+    // Use a relative path without a leading slash.
+    return api.post('data/upload/', formData, {
+        headers: {
+            'Content-Type': 'multipart/form-data',
+        },
     });
-  },
-
-  getCore: (params = {}) =>
-    api.get('/api/data/core/', { params }),
-
-  getGeo: (params = {}) =>
-    api.get('/api/data/geo/', { params }),
-
-  getSessions: () =>
-    api.get('/api/data/sessions/'),
 };

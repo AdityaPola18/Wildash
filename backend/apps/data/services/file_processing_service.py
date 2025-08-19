@@ -6,7 +6,7 @@ import pandas as pd
 import uuid
 import logging
 from django.db import transaction
-from .models import Core, GeoSpecial
+from apps.data.models import Core, GeoSpecial
 
 logger = logging.getLogger(__name__)
 

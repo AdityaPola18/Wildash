@@ -1,15 +1,15 @@
+// frontend/src/api/auth.js
 import api from './config';
 
-export const authAPI = {
-  login: (username, password) =>
-    api.post('/api/authe/login/', { username, password }),
+// All paths are now relative without a leading slash.
+export const login = (username, password) => {
+    return api.post('authe/login/', { username, password });
+};
 
-  register: (userData) =>
-    api.post('/api/authe/register/', userData),
+export const register = (username, password) => {
+    return api.post('authe/register/', { username, password });
+};
 
-  getMe: () =>
-    api.get('/api/authe/me/'),
-
-  refresh: (refreshToken) =>
-    api.post('/api/authe/refresh/', { refresh: refreshToken }),
+export const getUser = () => {
+    return api.get('authe/user/');
 };
