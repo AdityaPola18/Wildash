@@ -4,4 +4,6 @@ export {
   formatTime,
   processTimeData,
   processApData,
+  processNetworkData,
+  calculateStats,
 } from './helpers';
