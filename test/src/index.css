@@ -1,0 +1,14 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply antialiased;
+  }
+}
+
+/* Leaflet fixes */
+.leaflet-container {
+  @apply w-full h-full rounded-lg;
+}
