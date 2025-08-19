@@ -1,14 +1,13 @@
 // frontend/src/pages/Results.js
 import React from 'react';
-// Import NavLink for tab navigation, Outlet for rendering child routes,
-// and useSearchParams hook to read URL query parameters.
-import { NavLink, Outlet, useSearchParams } from 'react-router-dom';
+import { Routes, Route, NavLink, useSearchParams, Navigate } from 'react-router-dom';
+import Temporal from './results/Temporal';
+import Spatial from './results/Spatial';
+import Network from './results/Network';
+import Overview from './results/Overview';
 
 const Results = () => {
-  // --- NEW CODE ---
-  // useSearchParams is a React Router hook that provides access to the URL's query string.
   const [searchParams] = useSearchParams();
-  // We extract the 'session_id' from the URL. e.g., /results?session_id=...
   const sessionId = searchParams.get('session_id');
 
   const tabs = [
@@ -18,8 +17,6 @@ const Results = () => {
     { name: 'Network', path: 'network' },
   ];
 
-  // If no session_id is found in the URL, it means the user accessed this page directly.
-  // We display an error to guide them back to the upload page.
   if (!sessionId) {
     return (
       <div className="text-center p-8">
@@ -39,9 +36,7 @@ const Results = () => {
           {tabs.map((tab) => (
             <NavLink
               key={tab.name}
-              // When switching tabs, we must preserve the session_id in the URL.
               to={`${tab.path}?session_id=${sessionId}`}
-              // This function determines the style of the tab based on whether it's active.
               className={({ isActive }) =>
                 `whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm ${
                   isActive
@@ -55,11 +50,15 @@ const Results = () => {
           ))}
         </nav>
       </div>
+
       <div className="p-4">
-        {/* The Outlet component is a placeholder that renders the currently active child route. */}
-        {/* We pass the sessionId down to the child components (Temporal, Spatial, etc.) */}
-        {/* using the 'context' prop, which they can access with the useOutletContext hook. */}
-        <Outlet context={{ sessionId }} />
+        <Routes>
+          <Route index element={<Navigate to={`overview?session_id=${sessionId}`} />} />
+          <Route path="overview" element={<Overview sessionId={sessionId} />} />
+          <Route path="temporal" element={<Temporal sessionId={sessionId} />} />
+          <Route path="spatial" element={<Spatial sessionId={sessionId} />} />
+          <Route path="network" element={<Network sessionId={sessionId} />} />
+        </Routes>
       </div>
     </div>
   );

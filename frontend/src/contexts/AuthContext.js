@@ -1,11 +1,5 @@
 // frontend/src/contexts/AuthContext.js
 import React, { createContext, useState, useEffect, useContext, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
-
-// --- THIS IS THE CRITICAL LINE THAT MUST BE CORRECT ---
-// We import 'authAPI' from the central '/api' index file,
-// which is responsible for assembling and exporting it.
-// The path should be '../api', NOT '../api/auth'.
 import { authAPI } from '../api';
 
 const AuthContext = createContext();
@@ -17,20 +11,18 @@ export const useAuth = () => {
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
-    const navigate = useNavigate();
 
     const logout = useCallback(() => {
         setUser(null);
         localStorage.removeItem('access_token');
         localStorage.removeItem('refresh_token');
-        navigate('/login');
-    }, [navigate]);
+        // 不在这里直接navigate，而是让调用方处理
+    }, []);
 
     const checkAuth = useCallback(async () => {
         const token = localStorage.getItem('access_token');
         if (token) {
             try {
-                // This call will work because 'authAPI' is now a valid object.
                 const res = await authAPI.getUser();
                 setUser(res.data);
             } catch (error) {
@@ -46,18 +38,27 @@ export const AuthProvider = ({ children }) => {
     }, [checkAuth]);
 
     const login = async (username, password) => {
-        // This call will also work now.
-        const res = await authAPI.login(username, password);
-        localStorage.setItem('access_token', res.data.access);
-        localStorage.setItem('refresh_token', res.data.refresh);
-        await checkAuth();
-        navigate('/');
+        try {
+            const res = await authAPI.login(username, password);
+            localStorage.setItem('access_token', res.data.tokens.access);
+            localStorage.setItem('refresh_token', res.data.tokens.refresh);
+            setUser(res.data.user);
+            return { success: true };
+        } catch (error) {
+            throw error;
+        }
     };
 
-    const register = async (username, password) => {
-        // This call will also work now.
-        await authAPI.register(username, password);
-        await login(username, password);
+    const register = async (userData) => {
+        try {
+            const res = await authAPI.register(userData);
+            localStorage.setItem('access_token', res.data.tokens.access);
+            localStorage.setItem('refresh_token', res.data.tokens.refresh);
+            setUser(res.data.user);
+            return { success: true };
+        } catch (error) {
+            throw error;
+        }
     };
 
     const contextData = {

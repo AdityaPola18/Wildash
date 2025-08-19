@@ -1,4 +1,4 @@
-# apps/authe/serializers.py
+# backend/apps/authe/serializers.py
 from rest_framework import serializers
 from django.contrib.auth import authenticate
 from django.core.exceptions import ValidationError
@@ -22,6 +22,10 @@ class RegisterSerializer(serializers.ModelSerializer):
     Validates and creates a new user with the provided data.
     """
     password = serializers.CharField(write_only=True, min_length=8)
+    first_name = serializers.CharField(required=True)
+    last_name = serializers.CharField(required=True)
+    organization_type = serializers.CharField(required=True)
+    organization_name = serializers.CharField(required=True)
 
     class Meta:
         model = User
@@ -29,10 +33,6 @@ class RegisterSerializer(serializers.ModelSerializer):
                   'organization_type', 'organization_name')
         extra_kwargs = {
             'email': {'required': True},
-            'first_name': {'required': True},
-            'last_name': {'required': True},
-            'organization_type': {'required': True},
-            'organization_name': {'required': True},
         }
 
     def validate_email(self, value):
@@ -40,7 +40,7 @@ class RegisterSerializer(serializers.ModelSerializer):
         Validate that the email is unique.
         """
         if User.objects.filter(email=value).exists():
-            raise ValidationError("A user with this email already exists.")
+            raise serializers.ValidationError("A user with this email already exists.")
         return value
 
     def create(self, validated_data):

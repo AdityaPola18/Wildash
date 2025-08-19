@@ -1,36 +1,37 @@
 // frontend/src/pages/results/Spatial.js
 import React, { useEffect, useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
 import { getBuildingFlows } from '../../api/visualization';
-// Import the standardized Alert component.
 import { Alert } from '../../components';
 
-const Spatial = () => {
-  const { sessionId } = useOutletContext();
+const Spatial = ({ sessionId }) => {
   const [flowData, setFlowData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (sessionId) {
-      const fetchData = async () => {
-        try {
-          setLoading(true);
-          setError('');
-          const res = await getBuildingFlows(sessionId, '2021-09-01');
-          const sortedData = res.data.sort((a, b) => a.hour - b.hour || a.building.localeCompare(b.building));
-          setFlowData(sortedData);
-        } catch (err) {
-          console.error("Failed to fetch spatial data:", err);
-          // Set a user-friendly error message.
-          setError(err.response?.data?.error || 'Could not load spatial data.');
-        } finally {
-          setLoading(false);
-        }
-      };
-      fetchData();
+    console.log('Spatial useEffect, sessionId:', sessionId);
+
+    if (!sessionId) {
+      setError('No session ID provided');
+      setLoading(false);
+      return;
     }
+
+    const fetchData = async () => {
+      setLoading(true);
+      setError('');
+
+      const res = await getBuildingFlows(sessionId, '2021-09-01');
+      const sortedData = res.data.sort((a, b) => a.hour - b.hour || a.building.localeCompare(b.building));
+      setFlowData(sortedData);
+      setLoading(false);
+    };
+
+    fetchData();
   }, [sessionId]);
+
+  if (loading) return <div className="text-center p-4">Loading spatial data...</div>;
+  if (error) return <Alert message={error} type="error" />;
 
   const renderTable = () => (
     <div className="overflow-x-auto mt-4 border rounded-lg shadow-sm">
@@ -57,19 +58,10 @@ const Spatial = () => {
     </div>
   );
 
-  if (loading) return <div className="text-center p-4">Loading spatial data...</div>;
-
-  // --- MODIFIED ERROR DISPLAY ---
-  if (error) return <Alert message={error} type="error" />;
-
   return (
     <div>
       <h2 className="text-2xl font-bold mb-4">Spatial Analysis (Building Flows on 2021-09-01)</h2>
-      {flowData.length > 0 ? (
-        renderTable()
-      ) : (
-        <p>No spatial flow data available for this session.</p>
-      )}
+      {flowData.length > 0 ? renderTable() : <p>No spatial flow data available for this session.</p>}
     </div>
   );
 };

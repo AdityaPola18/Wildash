@@ -1,3 +1,4 @@
+// frontend/src/pages/Login.js
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -19,7 +20,7 @@ export const Login = () => {
       await login(formData.username, formData.password);
       navigate('/');
     } catch (err) {
-      setError(err.response?.data?.detail || 'Login failed');
+      setError(err.response?.data?.detail || err.response?.data?.error || 'Login failed');
     } finally {
       setLoading(false);
     }
@@ -35,7 +36,7 @@ export const Login = () => {
         </div>
 
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          {error && <Alert type="error" onClose={() => setError('')}>{error}</Alert>}
+          {error && <Alert type="error" message={error} onClose={() => setError('')} />}
 
           <div className="space-y-4">
             <Input

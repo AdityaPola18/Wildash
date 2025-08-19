@@ -1,3 +1,4 @@
+// frontend/src/App.js
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -28,16 +29,13 @@ function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-
           <Route path="/" element={<Layout><Home /></Layout>} />
-
           <Route path="/upload" element={
             <ProtectedRoute>
               <Layout><Upload /></Layout>
             </ProtectedRoute>
           } />
-
-          <Route path="/results" element={
+          <Route path="/results/*" element={
             <ProtectedRoute>
               <Layout><Results /></Layout>
             </ProtectedRoute>

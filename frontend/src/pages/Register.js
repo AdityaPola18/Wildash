@@ -1,3 +1,4 @@
+// frontend/src/pages/Register.js
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -16,14 +17,14 @@ export const Register = () => {
     username: '',
     email: '',
     password: '',
-    firstName: '',
-    lastName: '',
-    orgType: 'academia',
-    orgName: 'UNC Charlotte',
-    privacyAgreed: false,
+    first_name: '',
+    last_name: '',
+    organization_type: 'academia',
+    organization_name: 'UNC Charlotte',
   });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  const [privacyAgreed, setPrivacyAgreed] = useState(false);
 
   const validate = () => {
     const newErrors = {};
@@ -33,9 +34,9 @@ export const Register = () => {
     if (!formData.password || formData.password.length < 8) {
       newErrors.password = 'Password must be at least 8 characters';
     }
-    if (!formData.firstName) newErrors.firstName = 'First name is required';
-    if (!formData.lastName) newErrors.lastName = 'Last name is required';
-    if (!formData.privacyAgreed) newErrors.privacy = 'You must agree to the privacy policy';
+    if (!formData.first_name) newErrors.first_name = 'First name is required';
+    if (!formData.last_name) newErrors.last_name = 'Last name is required';
+    if (!privacyAgreed) newErrors.privacy = 'You must agree to the privacy policy';
 
     return newErrors;
   };
@@ -85,9 +86,7 @@ export const Register = () => {
 
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
           {errors.general && (
-            <Alert type="error" onClose={() => setErrors({ ...errors, general: '' })}>
-              {errors.general}
-            </Alert>
+            <Alert type="error" message={errors.general} onClose={() => setErrors({ ...errors, general: '' })} />
           )}
 
           <div className="space-y-4">
@@ -95,17 +94,17 @@ export const Register = () => {
               <Input
                 label="First Name"
                 type="text"
-                error={errors.firstName || errors.first_name}
-                value={formData.firstName}
-                onChange={(e) => updateForm('firstName', e.target.value)}
+                error={errors.first_name}
+                value={formData.first_name}
+                onChange={(e) => updateForm('first_name', e.target.value)}
               />
 
               <Input
                 label="Last Name"
                 type="text"
-                error={errors.lastName || errors.last_name}
-                value={formData.lastName}
-                onChange={(e) => updateForm('lastName', e.target.value)}
+                error={errors.last_name}
+                value={formData.last_name}
+                onChange={(e) => updateForm('last_name', e.target.value)}
               />
             </div>
 
@@ -137,17 +136,17 @@ export const Register = () => {
             <Select
               label="Organization Type"
               options={ORG_TYPES}
-              error={errors.orgType || errors.organization_type}
-              value={formData.orgType}
-              onChange={(e) => updateForm('orgType', e.target.value)}
+              error={errors.organization_type}
+              value={formData.organization_type}
+              onChange={(e) => updateForm('organization_type', e.target.value)}
             />
 
             <Input
               label="Organization Name"
               type="text"
-              error={errors.orgName || errors.organization_name}
-              value={formData.orgName}
-              onChange={(e) => updateForm('orgName', e.target.value)}
+              error={errors.organization_name}
+              value={formData.organization_name}
+              onChange={(e) => updateForm('organization_name', e.target.value)}
             />
 
             <div className="flex items-center">
@@ -155,8 +154,8 @@ export const Register = () => {
                 id="privacy"
                 type="checkbox"
                 className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-                checked={formData.privacyAgreed}
-                onChange={(e) => updateForm('privacyAgreed', e.target.checked)}
+                checked={privacyAgreed}
+                onChange={(e) => setPrivacyAgreed(e.target.checked)}
               />
               <label htmlFor="privacy" className="ml-2 block text-sm text-gray-900">
                 I agree to the{' '}

@@ -1,9 +1,8 @@
 // frontend/src/api/visualization.js
-import { axiosInstance } from './config';
+import api from './config';
 
 const getVisualizationData = (endpoint, params) => {
-  // Pass the relative endpoint directly.
-  return axiosInstance.get(`visualization/${endpoint}/`, { params });
+  return api.get(`visualization/${endpoint}/`, { params });
 };
 
 export const getDailyCount = (sessionId, startDate, endDate) => {

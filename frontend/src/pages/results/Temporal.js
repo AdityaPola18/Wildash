@@ -1,41 +1,48 @@
 // frontend/src/pages/results/Temporal.js
 import React, { useEffect, useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
 import { getDailyCount, getHourlyCount } from '../../api/visualization';
 import ReactECharts from 'echarts-for-react';
-// Import the standardized Alert component for consistent error display.
 import { Alert } from '../../components';
 
-const Temporal = () => {
-  const { sessionId } = useOutletContext();
+const Temporal = ({ sessionId }) => {
   const [dailyData, setDailyData] = useState([]);
   const [hourlyData, setHourlyData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (sessionId) {
-      const fetchData = async () => {
-        try {
-          setLoading(true);
-          setError('');
-          const [dailyRes, hourlyRes] = await Promise.all([
-            getDailyCount(sessionId, '2021-09-01', '2021-09-30'),
-            getHourlyCount(sessionId, '2021-09-01')
-          ]);
-          setDailyData(dailyRes.data);
-          setHourlyData(hourlyRes.data);
-        } catch (err) {
-          console.error("Failed to fetch temporal data:", err);
-          // Set a user-friendly error message from the server response if available.
-          setError(err.response?.data?.error || 'Could not load temporal data. The server might be busy or an error occurred.');
-        } finally {
-          setLoading(false);
-        }
-      };
-      fetchData();
+    console.log('Temporal useEffect, sessionId:', sessionId);
+
+    if (!sessionId) {
+      setError('No session ID provided');
+      setLoading(false);
+      return;
     }
+
+    const fetchData = async () => {
+      setLoading(true);
+      setError('');
+
+      console.log('Fetching temporal data for session:', sessionId);
+
+      const [dailyRes, hourlyRes] = await Promise.all([
+        getDailyCount(sessionId, '2021-09-01', '2021-09-30'),
+        getHourlyCount(sessionId, '2021-09-01')
+      ]);
+
+      console.log('Daily data:', dailyRes.data);
+      console.log('Hourly data:', hourlyRes.data);
+
+      setDailyData(dailyRes.data);
+      setHourlyData(hourlyRes.data);
+      setLoading(false);
+    };
+
+    fetchData();
   }, [sessionId]);
+
+  if (loading) return <div className="text-center p-4">Loading temporal data...</div>;
+  if (error) return <Alert message={error} type="error" />;
 
   const dailyCountOption = {
     title: { text: 'Daily User Count' },
@@ -53,12 +60,6 @@ const Temporal = () => {
     yAxis: { type: 'value' },
     series: [{ data: hourlyData.map(item => item.count), type: 'line', smooth: true }],
   };
-
-  if (loading) return <div className="text-center p-4">Loading temporal data...</div>;
-
-  // --- MODIFIED ERROR DISPLAY ---
-  // If an error occurred, render the Alert component with the error message.
-  if (error) return <Alert message={error} type="error" />;
 
   return (
     <div>
