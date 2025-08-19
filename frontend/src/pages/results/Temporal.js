@@ -12,8 +12,6 @@ const Temporal = ({ sessionId }) => {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    console.log('Temporal useEffect, sessionId:', sessionId);
-
     if (!sessionId) {
       setError('No session ID provided');
       setLoading(false);
@@ -21,37 +19,39 @@ const Temporal = ({ sessionId }) => {
     }
 
     const fetchData = async () => {
-      setLoading(true);
-      setError('');
+      try {
+        setLoading(true);
+        setError('');
 
-      console.log('Fetching temporal data for session:', sessionId);
+        const [dailyRes, hourlyRes] = await Promise.all([
+          getDailyCount(sessionId),
+          getHourlyCount(sessionId)
+        ]);
 
-      const [dailyRes, hourlyRes] = await Promise.all([
-        getDailyCount(sessionId), // 移除硬编码的日期
-        getHourlyCount(sessionId) // 移除硬编码的日期
-      ]);
+        setDailyData(dailyRes.data);
+        setHourlyData(hourlyRes.data);
 
-      console.log('Daily data:', dailyRes.data);
-      console.log('Hourly data:', hourlyRes.data);
+        // Calculate statistics from daily data
+        if (dailyRes.data.length > 0) {
+          const counts = dailyRes.data.map(item => item.count);
+          const sortedCounts = [...counts].sort((a, b) => a - b);
 
-      setDailyData(dailyRes.data);
-      setHourlyData(hourlyRes.data);
-
-      // 计算统计信息
-      if (dailyRes.data.length > 0) {
-        const counts = dailyRes.data.map(item => item.count);
-        const stats = {
-          mean: Math.round(counts.reduce((a, b) => a + b, 0) / counts.length),
-          min: Math.min(...counts),
-          max: Math.max(...counts),
-          p25: Math.round(counts.sort((a, b) => a - b)[Math.floor(counts.length * 0.25)]),
-          p50: Math.round(counts.sort((a, b) => a - b)[Math.floor(counts.length * 0.5)]),
-          p75: Math.round(counts.sort((a, b) => a - b)[Math.floor(counts.length * 0.75)])
-        };
-        setUserStats(stats);
+          const stats = {
+            mean: Math.round(counts.reduce((a, b) => a + b, 0) / counts.length),
+            min: Math.min(...counts),
+            max: Math.max(...counts),
+            p25: Math.round(sortedCounts[Math.floor(sortedCounts.length * 0.25)]),
+            p50: Math.round(sortedCounts[Math.floor(sortedCounts.length * 0.5)]),
+            p75: Math.round(sortedCounts[Math.floor(sortedCounts.length * 0.75)])
+          };
+          setUserStats(stats);
+        }
+      } catch (err) {
+        console.error('Error fetching temporal data:', err);
+        setError('Failed to load temporal data');
+      } finally {
+        setLoading(false);
       }
-
-      setLoading(false);
     };
 
     fetchData();
@@ -69,7 +69,13 @@ const Temporal = ({ sessionId }) => {
       trigger: 'axis',
       formatter: (params) => {
         const data = params[0];
-        return `${data.name}<br/>Users: ${data.value}`;
+        const date = new Date(data.name);
+        const formattedDate = date.toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric'
+        });
+        return `${formattedDate}<br/>Users: ${data.value}`;
       }
     },
     xAxis: {
@@ -191,25 +197,45 @@ const Temporal = ({ sessionId }) => {
 
   return (
     <div>
-      <h2 className="text-2xl font-bold mb-6">Temporal Analysis</h2>
+      <div className="mb-6">
+        <h2 className="text-2xl font-bold">Temporal Analysis</h2>
+        <p className="text-gray-600">Analyze user activity patterns over time</p>
+      </div>
 
       <div className="space-y-6">
+        {/* Statistics Summary */}
         {userStats && renderStatsCard()}
 
+        {/* Daily Count Chart */}
         {dailyData.length > 0 ? (
           <div className="border rounded-lg p-4 shadow-sm bg-white">
-            <ReactECharts option={dailyCountOption} style={{ height: '400px' }} />
+            <ReactECharts
+              option={dailyCountOption}
+              style={{ height: '400px' }}
+              opts={{ renderer: 'canvas' }}
+            />
           </div>
         ) : (
-          <p>No daily data available for this session.</p>
+          <Card>
+            <h3 className="text-lg font-semibold mb-2">Daily User Count</h3>
+            <p className="text-gray-600">No daily data available for this session.</p>
+          </Card>
         )}
 
+        {/* Hourly Count Chart */}
         {hourlyData.length > 0 ? (
           <div className="border rounded-lg p-4 shadow-sm bg-white">
-            <ReactECharts option={hourlyCountOption} style={{ height: '400px' }} />
+            <ReactECharts
+              option={hourlyCountOption}
+              style={{ height: '400px' }}
+              opts={{ renderer: 'canvas' }}
+            />
           </div>
         ) : (
-          <p>No hourly data available for this session.</p>
+          <Card>
+            <h3 className="text-lg font-semibold mb-2">Hourly User Count</h3>
+            <p className="text-gray-600">No hourly data available for this session.</p>
+          </Card>
         )}
       </div>
     </div>

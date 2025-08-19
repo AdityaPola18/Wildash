@@ -1,13 +1,13 @@
 // frontend/src/pages/results/Flow.js
 import React, { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet';
-import { getOdFlow } from '../../api/visualization';
+import { getOdFlow, getMapFlow } from '../../api/visualization';
 import ReactECharts from 'echarts-for-react';
 import { Alert, Button } from '../../components';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 
-// 修复Leaflet默认图标
+// Fix Leaflet default icons
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
   iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
@@ -23,8 +23,6 @@ const Flow = ({ sessionId }) => {
   const [viewMode, setViewMode] = useState('network'); // 'network' or 'map'
 
   useEffect(() => {
-    console.log('Flow useEffect, sessionId:', sessionId);
-
     if (!sessionId) {
       setError('No session ID provided');
       setLoading(false);
@@ -32,46 +30,41 @@ const Flow = ({ sessionId }) => {
     }
 
     const fetchData = async () => {
-      setLoading(true);
-      setError('');
+      try {
+        setLoading(true);
+        setError('');
 
-      // 获取网络图数据
-      const res = await getOdFlow(sessionId); // 移除硬编码日期
+        // Fetch network data for graph visualization
+        const networkRes = await getOdFlow(sessionId);
 
-      const nodes = res.data.nodes.map(node => ({
-        id: node.id,
-        name: node.label,
-        symbolSize: 25,
-      }));
+        const nodes = networkRes.data.nodes.map(node => ({
+          id: node.id,
+          name: node.label,
+          symbolSize: 30,
+        }));
 
-      const links = res.data.edges.map(edge => ({
-        source: edge.from,
-        target: edge.to,
-        value: edge.value,
-        lineStyle: {
-          width: Math.max(1, Math.log2(edge.value) * 2)
-        }
-      }));
+        const links = networkRes.data.edges.map(edge => ({
+          source: edge.from,
+          target: edge.to,
+          value: edge.value,
+          lineStyle: {
+            width: Math.max(1, Math.log2(edge.value + 1) * 2),
+            color: '#3b82f6'
+          }
+        }));
 
-      setFlowData({ nodes, links });
+        setFlowData({ nodes, links });
 
-      // 模拟地图数据（实际应该从API获取）
-      const mockMapData = {
-        buildings: [
-          { id: 'Building_A', name: 'Building A', lat: 35.227085, lng: -80.843155, flow: 15 },
-          { id: 'Building_B', name: 'Building B', lat: 35.227185, lng: -80.843255, flow: 12 },
-          { id: 'Building_C', name: 'Building C', lat: 35.227285, lng: -80.843355, flow: 8 }
-        ],
-        flows: [
-          { from: 'Building_A', to: 'Building_B', value: 5,
-            fromCoords: [35.227085, -80.843155], toCoords: [35.227185, -80.843255] },
-          { from: 'Building_B', to: 'Building_C', value: 3,
-            fromCoords: [35.227185, -80.843255], toCoords: [35.227285, -80.843355] }
-        ]
-      };
+        // Fetch map data for geographical visualization
+        const mapRes = await getMapFlow(sessionId);
+        setMapData(mapRes.data);
 
-      setMapData(mockMapData);
-      setLoading(false);
+      } catch (err) {
+        console.error('Error fetching flow data:', err);
+        setError('Failed to load flow data');
+      } finally {
+        setLoading(false);
+      }
     };
 
     fetchData();
@@ -81,13 +74,16 @@ const Flow = ({ sessionId }) => {
   if (error) return <Alert message={error} type="error" />;
 
   const networkOptions = {
-    title: { text: 'Building Flow Network' },
+    title: {
+      text: 'Building Flow Network',
+      left: 'center'
+    },
     tooltip: {
       formatter: (params) => {
         if (params.dataType === 'edge') {
-          return `${params.data.source} → ${params.data.target}: ${params.data.value} flows`;
+          return `${params.data.source} → ${params.data.target}<br/>Flow: ${params.data.value}`;
         }
-        return params.name;
+        return `Building: ${params.name}`;
       }
     },
     series: [
@@ -97,75 +93,126 @@ const Flow = ({ sessionId }) => {
         data: flowData.nodes,
         links: flowData.links,
         roam: true,
-        label: { show: true, position: 'right' },
-        force: { repulsion: 150, edgeLength: 50 },
+        label: {
+          show: true,
+          position: 'right',
+          fontSize: 10
+        },
+        force: {
+          repulsion: 200,
+          edgeLength: 80
+        },
         edgeSymbol: ['none', 'arrow'],
-        edgeSymbolSize: [4, 10],
+        edgeSymbolSize: [4, 8],
         edgeLabel: {
           show: true,
           formatter: (params) => params.data.value,
-          color: '#333',
-          fontSize: 10
+          color: '#666',
+          fontSize: 8
         }
       },
     ],
+    animationDuration: 1000,
+    animationEasingUpdate: 'quinticInOut'
   };
 
   const renderNetworkView = () => (
-    <div className="border rounded-lg shadow-sm">
-      <ReactECharts option={networkOptions} style={{ height: '700px', width: '100%' }} />
+    <div className="border rounded-lg shadow-sm bg-white">
+      <div className="p-4 border-b">
+        <h3 className="text-lg font-semibold">Network Flow Diagram</h3>
+        <p className="text-sm text-gray-600">
+          Showing flow connections between buildings. Arrow thickness indicates flow volume.
+        </p>
+      </div>
+      <ReactECharts
+        option={networkOptions}
+        style={{ height: '600px', width: '100%' }}
+        opts={{ renderer: 'canvas' }}
+      />
     </div>
   );
 
-  const renderMapView = () => (
-    <div className="border rounded-lg shadow-sm" style={{ height: '700px' }}>
-      <MapContainer
-        center={[35.227185, -80.843255]}
-        zoom={16}
-        style={{ height: '100%', width: '100%' }}
-      >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
+  const renderMapView = () => {
+    if (!mapData.buildings || mapData.buildings.length === 0) {
+      return (
+        <div className="border rounded-lg shadow-sm bg-white p-8 text-center">
+          <h3 className="text-lg font-semibold mb-2">Map View</h3>
+          <p className="text-gray-600">No building coordinates available for map visualization.</p>
+        </div>
+      );
+    }
 
-        {/* 建筑物标记 */}
-        {mapData.buildings.map(building => (
-          <Marker
-            key={building.id}
-            position={[building.lat, building.lng]}
-          >
-            <Popup>
-              <div>
-                <strong>{building.name}</strong><br/>
-                Flow Activity: {building.flow}
-              </div>
-            </Popup>
-          </Marker>
-        ))}
+    // Calculate map center based on building locations
+    const avgLat = mapData.buildings.reduce((sum, b) => sum + b.lat, 0) / mapData.buildings.length;
+    const avgLng = mapData.buildings.reduce((sum, b) => sum + b.lng, 0) / mapData.buildings.length;
 
-        {/* 流量线 */}
-        {mapData.flows.map((flow, index) => (
-          <Polyline
-            key={index}
-            positions={[flow.fromCoords, flow.toCoords]}
-            color="red"
-            weight={Math.max(2, flow.value)}
-            opacity={0.7}
+    return (
+      <div className="border rounded-lg shadow-sm bg-white">
+        <div className="p-4 border-b">
+          <h3 className="text-lg font-semibold">Geographical Flow Map</h3>
+          <p className="text-sm text-gray-600">
+            Building locations with flow connections. Marker size indicates activity level.
+          </p>
+        </div>
+        <div style={{ height: '600px' }}>
+          <MapContainer
+            center={[avgLat, avgLng]}
+            zoom={15}
+            style={{ height: '100%', width: '100%' }}
           >
-            <Popup>
-              {flow.from} → {flow.to}: {flow.value} flows
-            </Popup>
-          </Polyline>
-        ))}
-      </MapContainer>
-    </div>
-  );
+            <TileLayer
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            />
+
+            {/* Building markers */}
+            {mapData.buildings.map(building => (
+              <Marker
+                key={building.id}
+                position={[building.lat, building.lng]}
+              >
+                <Popup>
+                  <div>
+                    <strong>{building.name}</strong><br/>
+                    Activity Count: {building.flow}<br/>
+                    Coordinates: {building.lat.toFixed(6)}, {building.lng.toFixed(6)}
+                  </div>
+                </Popup>
+              </Marker>
+            ))}
+
+            {/* Flow lines */}
+            {mapData.flows && mapData.flows.map((flow, index) => (
+              <Polyline
+                key={index}
+                positions={[flow.fromCoords, flow.toCoords]}
+                color="#3b82f6"
+                weight={Math.max(2, Math.log2(flow.value + 1) * 2)}
+                opacity={0.7}
+              >
+                <Popup>
+                  <div>
+                    <strong>Flow Connection</strong><br/>
+                    From: {flow.from}<br/>
+                    To: {flow.to}<br/>
+                    Volume: {flow.value}
+                  </div>
+                </Popup>
+              </Polyline>
+            ))}
+          </MapContainer>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-4">
-        <h2 className="text-2xl font-bold">Flow Analysis</h2>
+      <div className="flex justify-between items-center mb-6">
+        <div>
+          <h2 className="text-2xl font-bold">Flow Analysis</h2>
+          <p className="text-gray-600">Analyze movement patterns between buildings</p>
+        </div>
         <div className="flex space-x-2">
           <Button
             variant={viewMode === 'network' ? 'primary' : 'outline'}
@@ -182,11 +229,39 @@ const Flow = ({ sessionId }) => {
         </div>
       </div>
 
-      {flowData.nodes.length > 0 || mapData.buildings.length > 0 ? (
-        viewMode === 'network' ? renderNetworkView() : renderMapView()
-      ) : (
-        <p>No flow data available for this session.</p>
-      )}
+      <div className="space-y-4">
+        {/* Statistics Summary */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <div className="text-sm text-blue-600">Total Buildings</div>
+            <div className="text-2xl font-bold text-blue-900">
+              {flowData.nodes.length}
+            </div>
+          </div>
+          <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+            <div className="text-sm text-green-600">Flow Connections</div>
+            <div className="text-2xl font-bold text-green-900">
+              {flowData.links.length}
+            </div>
+          </div>
+          <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+            <div className="text-sm text-purple-600">Buildings with Coordinates</div>
+            <div className="text-2xl font-bold text-purple-900">
+              {mapData.buildings ? mapData.buildings.length : 0}
+            </div>
+          </div>
+        </div>
+
+        {/* Main Visualization */}
+        {flowData.nodes.length > 0 ? (
+          viewMode === 'network' ? renderNetworkView() : renderMapView()
+        ) : (
+          <div className="border rounded-lg shadow-sm bg-white p-8 text-center">
+            <h3 className="text-lg font-semibold mb-2">No Flow Data</h3>
+            <p className="text-gray-600">No flow data available for this session.</p>
+          </div>
+        )}
+      </div>
     </div>
   );
 };
