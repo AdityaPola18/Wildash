@@ -1,6 +1,6 @@
-# Wildash AWS EC2 - Concise Deployment Guide
+# Wildash AWS EC2 - Concise Deployment Guide (Repository Scripts)
 
-This guide provides the essential commands for deploying and maintaining the Wildash application on an AWS EC2 instance.
+This guide provides the essential commands for deploying and maintaining the Wildash application on an AWS EC2 instance, using scripts stored within the project repository.
 
 ---
 
@@ -22,7 +22,7 @@ This guide provides the essential commands for deploying and maintaining the Wil
     ssh -i "key_path.pem" ubuntu@server_ip
     ```
 
-### **Part 2: Initial Github Permission (One-Time Actions)**
+### **Part 2: Get Github Repository Permission (One-Time Actions)**
 
 #### **On the EC2 Server:**
 1.  **Generate Server's SSH Key**
@@ -46,17 +46,22 @@ This guide provides the essential commands for deploying and maintaining the Wil
 
 ### **Part 3: Initial Deployment**
 
-1.  **Upload `deploy.sh` to Server**
-    * Run this from your **local machine**.
-    ```powershell
-    scp -i "key_path.pem" ./deploy.sh ubuntu@server_ip:~/
-    ```
-
-2.  **Run Deployment Script**
+1.  **Clone the Repository**
     * Run these commands on the **EC2 server**.
     ```bash
-    # Fix Windows line endings
+    ssh-keyscan github.com >> ~/.ssh/known_hosts
+    git clone git@github.com:QingrongY/WilDash_webapp.git
+    ```
+
+2.  **Run the Deployment Script**
+    * The script is now inside the cloned folder.
+    ```bash
+    # Navigate into the deployment folder
+    cd wildash_webapp/deployment
+
+    # Fix Windows line endings (if necessary)
     dos2unix deploy.sh
+
     # Make executable and run
     chmod +x deploy.sh && ./deploy.sh
     ```
@@ -66,15 +71,12 @@ This guide provides the essential commands for deploying and maintaining the Wil
 
 ### **Part 4: Application Updates**
 
-1.  **Upload `update.sh` to Server (One-Time Action)**
-    * Run this from your **local machine**.
-    ```powershell
-    scp -i "key_path.pem" ./update.sh ubuntu@server_ip:~/
-    ```
-    * Log into the server and run `dos2unix update.sh && chmod +x update.sh`.
-
-2.  **Run Update Script (For Future Updates)**
-    * Log into the **EC2 server** and run this command.
+1.  **Run the Update Script (For Future Updates)**
+    * Log into the **EC2 server**, navigate to the project's `deployment` folder, and run the script.
     ```bash
+    # Navigate to the deployment folder from your home directory
+    cd wildash_webapp/deployment
+
+    # Run the update script
     ./update.sh
     ```

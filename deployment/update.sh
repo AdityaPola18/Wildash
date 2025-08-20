@@ -1,8 +1,11 @@
 #!/bin/bash
 # Automated Update Script for Wildash
 
-echo "--- [1/6] Navigating to project directory... ---"
-cd /home/ubuntu/wildash_webapp || { echo "Error: Project directory not found."; exit 1; }
+# Navigate to the project root directory from the script's location
+PROJECT_ROOT="$( cd "$( dirname "${BASH_SOURCE[0]}" )/.." &> /dev/null && pwd )"
+cd "$PROJECT_ROOT" || { echo "Error: Could not find project root directory."; exit 1; }
+
+echo "--- [1/6] Navigating to project directory: $PROJECT_ROOT ---"
 
 echo "--- [2/6] Pulling latest code from GitHub... ---"
 git pull origin main || { echo "Error: git pull failed. Check your git configuration."; exit 1; }
