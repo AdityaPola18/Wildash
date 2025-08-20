@@ -1,14 +1,92 @@
 // frontend/src/pages/Results.js
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Routes, Route, NavLink, useSearchParams, Navigate } from 'react-router-dom';
+import { FilterPanel } from '../components';
+import { getAvailableAPs, getSessionOverview } from '../api/visualization';
 import Temporal from './results/Temporal';
 import Spatial from './results/Spatial';
 import Flow from './results/Flow';
 import Overview from './results/Overview';
 
+// Helper function to format datetime for datetime-local input
+const formatDateTimeLocal = (dateTimeString) => {
+  if (!dateTimeString) return '';
+
+  // Parse the datetime string and create a Date object
+  const date = new Date(dateTimeString);
+
+  // Check if the date is valid
+  if (isNaN(date.getTime())) return '';
+
+  // Format to YYYY-MM-DDTHH:MM (required format for datetime-local)
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
+};
+
 const Results = () => {
   const [searchParams] = useSearchParams();
   const sessionId = searchParams.get('session_id');
+
+  // Global filter state
+  const [filters, setFilters] = useState({
+    timeRange: { start: '', end: '' },
+    dayType: 'all',
+    selectedAPs: new Set()
+  });
+
+  const [availableAPs, setAvailableAPs] = useState([]);
+  const [filtersApplied, setFiltersApplied] = useState(false);
+
+  // Fetch available APs and set initial time range on mount
+  useEffect(() => {
+    if (sessionId) {
+      const fetchInitialData = async () => {
+        try {
+          // Fetch available APs
+          const apsRes = await getAvailableAPs(sessionId);
+          const aps = apsRes.data.aps || [];
+          setAvailableAPs(aps);
+
+          // Fetch overview to get time range
+          const overviewRes = await getSessionOverview(sessionId);
+          const timeRange = overviewRes.data.timeRange;
+
+          // Set initial filters
+          setFilters(prev => ({
+            ...prev,
+            selectedAPs: new Set(aps),
+            timeRange: timeRange ? {
+              start: timeRange.startTime ? formatDateTimeLocal(timeRange.startTime) : '',
+              end: timeRange.endTime ? formatDateTimeLocal(timeRange.endTime) : ''
+            } : { start: '', end: '' }
+          }));
+        } catch (err) {
+          console.error('Error fetching initial data:', err);
+          // Fallback: select all APs if available
+          setFilters(prev => ({ ...prev, selectedAPs: new Set(availableAPs) }));
+        }
+      };
+      fetchInitialData();
+    }
+  }, [sessionId]);
+
+  const handleApplyFilters = () => {
+    setFiltersApplied(prev => !prev); // Trigger re-fetch in child components
+  };
+
+  const handleResetFilters = () => {
+    setFilters({
+      timeRange: { start: '', end: '' },
+      dayType: 'all',
+      selectedAPs: new Set(availableAPs)
+    });
+    setFiltersApplied(prev => !prev);
+  };
 
   const tabs = [
     { name: 'Overview', path: 'overview' },
@@ -31,6 +109,7 @@ const Results = () => {
 
   return (
     <div>
+      {/* Navigation Tabs */}
       <div className="border-b border-gray-200">
         <nav className="-mb-px flex space-x-8" aria-label="Tabs">
           {tabs.map((tab) => (
@@ -51,13 +130,49 @@ const Results = () => {
         </nav>
       </div>
 
-      <div className="p-4">
+      {/* Filter Panel */}
+      <div className="mt-6">
+        <FilterPanel
+          filters={filters}
+          onFiltersChange={setFilters}
+          availableAPs={availableAPs}
+          onApplyFilters={handleApplyFilters}
+          onResetFilters={handleResetFilters}
+        />
+      </div>
+
+      {/* Content */}
+      <div>
         <Routes>
           <Route index element={<Navigate to={`overview?session_id=${sessionId}`} />} />
-          <Route path="overview" element={<Overview sessionId={sessionId} />} />
-          <Route path="flow" element={<Flow sessionId={sessionId} />} />
-          <Route path="temporal" element={<Temporal sessionId={sessionId} />} />
-          <Route path="spatial" element={<Spatial sessionId={sessionId} />} />
+          <Route path="overview" element={
+            <Overview
+              sessionId={sessionId}
+              filters={filters}
+              filtersApplied={filtersApplied}
+            />
+          } />
+          <Route path="flow" element={
+            <Flow
+              sessionId={sessionId}
+              filters={filters}
+              filtersApplied={filtersApplied}
+            />
+          } />
+          <Route path="temporal" element={
+            <Temporal
+              sessionId={sessionId}
+              filters={filters}
+              filtersApplied={filtersApplied}
+            />
+          } />
+          <Route path="spatial" element={
+            <Spatial
+              sessionId={sessionId}
+              filters={filters}
+              filtersApplied={filtersApplied}
+            />
+          } />
         </Routes>
       </div>
     </div>

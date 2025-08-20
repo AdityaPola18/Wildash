@@ -4,7 +4,7 @@ import { getDailyCount, getHourlyCount } from '../../api/visualization';
 import ReactECharts from 'echarts-for-react';
 import { Alert, Card } from '../../components';
 
-const Temporal = ({ sessionId }) => {
+const Temporal = ({ sessionId, filters, filtersApplied }) => {
   const [dailyData, setDailyData] = useState([]);
   const [hourlyData, setHourlyData] = useState([]);
   const [userStats, setUserStats] = useState(null);
@@ -24,8 +24,8 @@ const Temporal = ({ sessionId }) => {
         setError('');
 
         const [dailyRes, hourlyRes] = await Promise.all([
-          getDailyCount(sessionId),
-          getHourlyCount(sessionId)
+          getDailyCount(sessionId, filters),
+          getHourlyCount(sessionId, filters)
         ]);
 
         setDailyData(dailyRes.data);
@@ -55,7 +55,7 @@ const Temporal = ({ sessionId }) => {
     };
 
     fetchData();
-  }, [sessionId]);
+  }, [sessionId, filtersApplied]); // Re-fetch when filters are applied
 
   if (loading) return <div className="text-center p-4">Loading temporal data...</div>;
   if (error) return <Alert message={error} type="error" />;

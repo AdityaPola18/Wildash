@@ -1,6 +1,9 @@
 # backend/apps/visualization/urls.py
 from django.urls import path
-from .views import DailyUserCountAPI, HourlyUserCountAPI, BuildingFlowsAPI, ODFlowAPI, MapFlowAPI, SessionOverviewAPI
+from .views import (
+    DailyUserCountAPI, HourlyUserCountAPI, BuildingFlowsAPI,
+    ODFlowAPI, MapFlowAPI, SessionOverviewAPI, AvailableAPsAPI
+)
 
 urlpatterns = [
     # API for Temporal Tab
@@ -14,6 +17,9 @@ urlpatterns = [
     path('network/od_flow/', ODFlowAPI.as_view(), name='od-flow'),
     path('map/flow/', MapFlowAPI.as_view(), name='map-flow'),
 
+    # API for Overview Tab
     path('overview/', SessionOverviewAPI.as_view(), name='session-overview'),
 
+    # API for Available APs
+    path('available_aps/', AvailableAPsAPI.as_view(), name='available-aps'),
 ]

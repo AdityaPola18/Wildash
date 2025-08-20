@@ -2,10 +2,11 @@
 import pandas as pd
 from datetime import datetime
 from apps.analysis.models import AnalyzedStay
+from .filter_utils import apply_filters
 
 
-def get_daily_user_count(session_id, start_date=None, end_date=None):
-    """Get daily user statistics."""
+def get_daily_user_count(session_id, start_date=None, end_date=None, **filters):
+    """Get daily user statistics with filters."""
     # Get data
     queryset = AnalyzedStay.objects.filter(upload_session_id=session_id)
     if not queryset.exists():
@@ -14,6 +15,9 @@ def get_daily_user_count(session_id, start_date=None, end_date=None):
     # Convert to DataFrame
     data = list(queryset.values())
     df = pd.DataFrame(data)
+
+    # Apply filters
+    df = apply_filters(df, **filters)
 
     # Process date parameters
     if not start_date or not end_date:
@@ -28,8 +32,8 @@ def get_daily_user_count(session_id, start_date=None, end_date=None):
     return _calculate_daily_user_count(df, start_date, end_date)
 
 
-def get_hourly_user_count(session_id, target_date=None):
-    """Get hourly user statistics."""
+def get_hourly_user_count(session_id, target_date=None, **filters):
+    """Get hourly user statistics with filters."""
     # Get data
     queryset = AnalyzedStay.objects.filter(upload_session_id=session_id)
     if not queryset.exists():
@@ -38,6 +42,9 @@ def get_hourly_user_count(session_id, target_date=None):
     # Convert to DataFrame
     data = list(queryset.values())
     df = pd.DataFrame(data)
+
+    # Apply filters
+    df = apply_filters(df, **filters)
 
     # Process date parameters
     if not target_date:

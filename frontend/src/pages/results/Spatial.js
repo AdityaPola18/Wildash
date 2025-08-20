@@ -4,7 +4,7 @@ import { getBuildingFlows } from '../../api/visualization';
 import ReactECharts from 'echarts-for-react';
 import { Alert, Card } from '../../components';
 
-const Spatial = ({ sessionId }) => {
+const Spatial = ({ sessionId, filters, filtersApplied }) => {
   const [flowData, setFlowData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -21,7 +21,7 @@ const Spatial = ({ sessionId }) => {
         setLoading(true);
         setError('');
 
-        const res = await getBuildingFlows(sessionId);
+        const res = await getBuildingFlows(sessionId, filters);
         const sortedData = res.data.sort((a, b) => a.hour - b.hour || a.building.localeCompare(b.building));
         setFlowData(sortedData);
       } catch (err) {
@@ -33,7 +33,7 @@ const Spatial = ({ sessionId }) => {
     };
 
     fetchData();
-  }, [sessionId]);
+  }, [sessionId, filtersApplied]); // Re-fetch when filters are applied
 
   if (loading) return <div className="text-center p-4">Loading spatial data...</div>;
   if (error) return <Alert message={error} type="error" />;

@@ -5,44 +5,76 @@ const getVisualizationData = (endpoint, params) => {
   return api.get(`visualization/${endpoint}/`, { params });
 };
 
-export const getDailyCount = (sessionId, startDate, endDate) => {
-  return getVisualizationData('temporal/daily_count', {
+// Add filters to all API calls
+const addFilters = (params, filters) => {
+  const newParams = { ...params };
+
+  if (filters.timeRange.start) {
+    newParams.start_time = filters.timeRange.start;
+  }
+  if (filters.timeRange.end) {
+    newParams.end_time = filters.timeRange.end;
+  }
+  if (filters.dayType && filters.dayType !== 'all') {
+    newParams.day_type = filters.dayType;
+  }
+  if (filters.selectedAPs && filters.selectedAPs.size > 0) {
+    newParams.selected_aps = Array.from(filters.selectedAPs).join(',');
+  }
+
+  return newParams;
+};
+
+export const getDailyCount = (sessionId, filters = {}, startDate, endDate) => {
+  const params = addFilters({
     session_id: sessionId,
     start_date: startDate,
     end_date: endDate
-  });
+  }, filters);
+  return getVisualizationData('temporal/daily_count', params);
 };
 
-export const getHourlyCount = (sessionId, date) => {
-  return getVisualizationData('temporal/hourly_count', {
+export const getHourlyCount = (sessionId, filters = {}, date) => {
+  const params = addFilters({
     session_id: sessionId,
     date: date
-  });
+  }, filters);
+  return getVisualizationData('temporal/hourly_count', params);
 };
 
-export const getBuildingFlows = (sessionId, date) => {
-  return getVisualizationData('spatial/building_flows', {
+export const getBuildingFlows = (sessionId, filters = {}, date) => {
+  const params = addFilters({
     session_id: sessionId,
     date: date
-  });
+  }, filters);
+  return getVisualizationData('spatial/building_flows', params);
 };
 
-export const getOdFlow = (sessionId, date) => {
-  return getVisualizationData('network/od_flow', {
+export const getOdFlow = (sessionId, filters = {}, date) => {
+  const params = addFilters({
     session_id: sessionId,
     date: date
-  });
+  }, filters);
+  return getVisualizationData('network/od_flow', params);
 };
 
-export const getMapFlow = (sessionId, date) => {
-  return getVisualizationData('map/flow', {
+export const getMapFlow = (sessionId, filters = {}, date) => {
+  const params = addFilters({
     session_id: sessionId,
     date: date
-  });
+  }, filters);
+  return getVisualizationData('map/flow', params);
 };
 
-export const getSessionOverview = (sessionId) => {
-  return getVisualizationData('overview', {
+export const getSessionOverview = (sessionId, filters = {}) => {
+  const params = addFilters({
+    session_id: sessionId
+  }, filters);
+  return getVisualizationData('overview', params);
+};
+
+export const getAvailableAPs = (sessionId) => {
+  return getVisualizationData('available_aps', {
     session_id: sessionId
   });
 };

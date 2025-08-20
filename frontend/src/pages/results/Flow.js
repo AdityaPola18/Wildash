@@ -15,7 +15,7 @@ L.Icon.Default.mergeOptions({
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
 });
 
-const Flow = ({ sessionId }) => {
+const Flow = ({ sessionId, filters, filtersApplied }) => {
   const [flowData, setFlowData] = useState({ nodes: [], links: [] });
   const [mapData, setMapData] = useState({ buildings: [], flows: [] });
   const [loading, setLoading] = useState(true);
@@ -35,7 +35,7 @@ const Flow = ({ sessionId }) => {
         setError('');
 
         // Fetch network data for graph visualization
-        const networkRes = await getOdFlow(sessionId);
+        const networkRes = await getOdFlow(sessionId, filters);
 
         const nodes = networkRes.data.nodes.map(node => ({
           id: node.id,
@@ -56,7 +56,7 @@ const Flow = ({ sessionId }) => {
         setFlowData({ nodes, links });
 
         // Fetch map data for geographical visualization
-        const mapRes = await getMapFlow(sessionId);
+        const mapRes = await getMapFlow(sessionId, filters);
         setMapData(mapRes.data);
 
       } catch (err) {
@@ -68,7 +68,7 @@ const Flow = ({ sessionId }) => {
     };
 
     fetchData();
-  }, [sessionId]);
+  }, [sessionId, filtersApplied]); // Re-fetch when filters are applied
 
   if (loading) return <div className="text-center p-4">Loading flow data...</div>;
   if (error) return <Alert message={error} type="error" />;

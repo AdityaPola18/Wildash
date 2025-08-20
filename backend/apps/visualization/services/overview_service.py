@@ -3,10 +3,11 @@ import pandas as pd
 from django.db.models import Count, Min, Max
 from apps.analysis.models import AnalyzedStay
 from apps.data.models import UploadSession, FileUpload
+from .filter_utils import apply_filters
 
 
-def get_session_overview(session_id):
-    """Retrieves overview statistics for a session"""
+def get_session_overview(session_id, **filters):
+    """Retrieves overview statistics for a session with filters"""
     try:
         # Get the session
         session = UploadSession.objects.get(id=session_id)
@@ -24,8 +25,22 @@ def get_session_overview(session_id):
                 'fileInfo': _get_file_info(session)
             }
 
+        # Convert to DataFrame and apply filters
         data = list(queryset.values())
         df = pd.DataFrame(data)
+
+        # Apply filters
+        df = apply_filters(df, **filters)
+
+        if df.empty:
+            return {
+                'totalRecords': 0,
+                'uniqueUsers': 0,
+                'uniqueBuildings': 0,
+                'timeRange': None,
+                'geoInfo': None,
+                'fileInfo': _get_file_info(session)
+            }
 
         # Calculate basic statistics
         stats = _get_basic_stats(df)

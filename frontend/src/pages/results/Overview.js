@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Card, Alert } from '../../components';
 import { getSessionOverview } from '../../api/visualization';
 
-const Overview = ({ sessionId }) => {
+const Overview = ({ sessionId, filters, filtersApplied }) => {
   const [overviewData, setOverviewData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -19,7 +19,7 @@ const Overview = ({ sessionId }) => {
       try {
         setLoading(true);
         setError('');
-        const res = await getSessionOverview(sessionId);
+        const res = await getSessionOverview(sessionId, filters);
         setOverviewData(res.data);
       } catch (err) {
         console.error('Error fetching overview:', err);
@@ -30,7 +30,7 @@ const Overview = ({ sessionId }) => {
     };
 
     fetchOverview();
-  }, [sessionId]);
+  }, [sessionId, filtersApplied]); // Re-fetch when filters are applied
 
   if (loading) return <div className="text-center p-4">Loading overview data...</div>;
   if (error) return <Alert message={error} type="error" />;
@@ -49,8 +49,6 @@ const Overview = ({ sessionId }) => {
       </div>
     </Card>
   );
-
-
 
   return (
     <div className="space-y-6">

@@ -3,10 +3,11 @@ import pandas as pd
 import numpy as np
 from datetime import datetime
 from apps.analysis.models import AnalyzedStay
+from .filter_utils import apply_filters
 
 
-def get_od_flow(session_id, target_date=None):
-    """Get OD flow network data"""
+def get_od_flow(session_id, target_date=None, **filters):
+    """Get OD flow network data with filters"""
     # Get data
     queryset = AnalyzedStay.objects.filter(upload_session_id=session_id)
     if not queryset.exists():
@@ -15,6 +16,9 @@ def get_od_flow(session_id, target_date=None):
     # Convert to DataFrame
     data = list(queryset.values())
     df = pd.DataFrame(data)
+
+    # Apply filters
+    df = apply_filters(df, **filters)
 
     # Handle date parameter
     if not target_date:
@@ -33,8 +37,8 @@ def get_od_flow(session_id, target_date=None):
     return _build_network_data(df_od)
 
 
-def get_map_flow(session_id, target_date=None):
-    """Get map flow data"""
+def get_map_flow(session_id, target_date=None, **filters):
+    """Get map flow data with filters"""
     # Get data
     queryset = AnalyzedStay.objects.filter(upload_session_id=session_id)
     if not queryset.exists():
@@ -43,6 +47,9 @@ def get_map_flow(session_id, target_date=None):
     # Convert to DataFrame
     data = list(queryset.values())
     df = pd.DataFrame(data)
+
+    # Apply filters
+    df = apply_filters(df, **filters)
 
     # Handle date parameter
     if not target_date:

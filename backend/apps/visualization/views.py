@@ -7,6 +7,8 @@ from .services.temporal_service import get_daily_user_count, get_hourly_user_cou
 from .services.overview_service import get_session_overview
 from .services.spatial_service import get_building_flows
 from .services.flow_service import get_od_flow, get_map_flow
+from .services.available_aps_service import get_available_aps
+from .services.filter_utils import parse_filter_params
 
 import logging
 
@@ -26,7 +28,9 @@ class DailyUserCountAPI(APIView):
                           status=status.HTTP_400_BAD_REQUEST)
 
         try:
-            result = get_daily_user_count(session_id, start_date, end_date)
+            # Parse filter parameters
+            filters = parse_filter_params(request)
+            result = get_daily_user_count(session_id, start_date, end_date, **filters)
             return Response(result, status=status.HTTP_200_OK)
         except Exception as e:
             logger.error(f"Error in DailyUserCountAPI: {str(e)}")
@@ -46,7 +50,9 @@ class HourlyUserCountAPI(APIView):
                           status=status.HTTP_400_BAD_REQUEST)
 
         try:
-            result = get_hourly_user_count(session_id, target_date)
+            # Parse filter parameters
+            filters = parse_filter_params(request)
+            result = get_hourly_user_count(session_id, target_date, **filters)
             return Response(result, status=status.HTTP_200_OK)
         except Exception as e:
             logger.error(f"Error in HourlyUserCountAPI: {str(e)}")
@@ -66,7 +72,9 @@ class BuildingFlowsAPI(APIView):
                           status=status.HTTP_400_BAD_REQUEST)
 
         try:
-            result = get_building_flows(session_id, target_date)
+            # Parse filter parameters
+            filters = parse_filter_params(request)
+            result = get_building_flows(session_id, target_date, **filters)
             return Response(result, status=status.HTTP_200_OK)
         except Exception as e:
             logger.error(f"Error in BuildingFlowsAPI: {str(e)}")
@@ -86,7 +94,9 @@ class ODFlowAPI(APIView):
                           status=status.HTTP_400_BAD_REQUEST)
 
         try:
-            result = get_od_flow(session_id, target_date)
+            # Parse filter parameters
+            filters = parse_filter_params(request)
+            result = get_od_flow(session_id, target_date, **filters)
             return Response(result, status=status.HTTP_200_OK)
         except Exception as e:
             logger.error(f"Error in ODFlowAPI: {str(e)}")
@@ -106,7 +116,9 @@ class MapFlowAPI(APIView):
                           status=status.HTTP_400_BAD_REQUEST)
 
         try:
-            result = get_map_flow(session_id, target_date)
+            # Parse filter parameters
+            filters = parse_filter_params(request)
+            result = get_map_flow(session_id, target_date, **filters)
             return Response(result, status=status.HTTP_200_OK)
         except Exception as e:
             logger.error(f"Error in MapFlowAPI: {str(e)}")
@@ -123,9 +135,33 @@ class SessionOverviewAPI(APIView):
         if not session_id:
             return Response({'error': 'session_id is required'}, status=status.HTTP_400_BAD_REQUEST)
 
-        result = get_session_overview(session_id)
+        try:
+            # Parse filter parameters
+            filters = parse_filter_params(request)
+            result = get_session_overview(session_id, **filters)
+        except Exception as e:
+            logger.error(f"Error in SessionOverviewAPI: {str(e)}")
+            result = {'error': str(e)}
 
         if 'error' in result:
             return Response({'error': result['error']}, status=status.HTTP_404_NOT_FOUND)
 
         return Response(result, status=status.HTTP_200_OK)
+
+
+class AvailableAPsAPI(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        session_id = request.query_params.get('session_id')
+
+        if not session_id:
+            return Response({'error': 'session_id is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            aps = get_available_aps(session_id)
+            return Response({'aps': aps}, status=status.HTTP_200_OK)
+        except Exception as e:
+            logger.error(f"Error in AvailableAPsAPI: {str(e)}")
+            return Response({'error': 'Failed to fetch available APs'},
+                          status=status.HTTP_500_INTERNAL_SERVER_ERROR)
