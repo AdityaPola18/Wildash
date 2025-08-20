@@ -40,3 +40,9 @@ export const getMapFlow = (sessionId, date) => {
     date: date
   });
 };
+
+export const getSessionOverview = (sessionId) => {
+  return getVisualizationData('overview', {
+    session_id: sessionId
+  });
+};
