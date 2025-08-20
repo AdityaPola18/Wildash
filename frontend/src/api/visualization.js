@@ -78,3 +78,19 @@ export const getAvailableAPs = (sessionId) => {
     session_id: sessionId
   });
 };
+
+export const getTopAPs = (sessionId, filters = {}, date) => {
+  const params = addFilters({
+    session_id: sessionId,
+    date: date
+  }, filters);
+  return getVisualizationData('spatial/top_aps', params);
+};
+
+export const getHourlyHeatmap = (sessionId, filters = {}, date) => {
+  const params = addFilters({
+    session_id: sessionId,
+    date: date
+  }, filters);
+  return getVisualizationData('spatial/hourly_heatmap', params);
+};

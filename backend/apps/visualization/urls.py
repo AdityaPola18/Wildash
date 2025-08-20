@@ -2,7 +2,7 @@
 from django.urls import path
 from .views import (
     DailyUserCountAPI, HourlyUserCountAPI, BuildingFlowsAPI,
-    ODFlowAPI, MapFlowAPI, SessionOverviewAPI, AvailableAPsAPI
+    ODFlowAPI, MapFlowAPI, SessionOverviewAPI, AvailableAPsAPI, TopAPsAPI, HourlyHeatmapAPI
 )
 
 urlpatterns = [
@@ -12,6 +12,8 @@ urlpatterns = [
 
     # API for Spatial Tab
     path('spatial/building_flows/', BuildingFlowsAPI.as_view(), name='building-flows'),
+    path('spatial/top_aps/', TopAPsAPI.as_view(), name='top-aps'),
+    path('spatial/hourly_heatmap/', HourlyHeatmapAPI.as_view(), name='hourly-heatmap'),
 
     # API for Network Tab
     path('network/od_flow/', ODFlowAPI.as_view(), name='od-flow'),

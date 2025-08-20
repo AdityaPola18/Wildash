@@ -5,10 +5,10 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework import status
 from .services.temporal_service import get_daily_user_count, get_hourly_user_count
 from .services.overview_service import get_session_overview
-from .services.spatial_service import get_building_flows
 from .services.flow_service import get_od_flow, get_map_flow
 from .services.available_aps_service import get_available_aps
 from .services.filter_utils import parse_filter_params
+from .services.spatial_service import get_building_flows, get_top_aps_ranking, get_ap_hourly_heatmap
 
 import logging
 
@@ -165,3 +165,49 @@ class AvailableAPsAPI(APIView):
             logger.error(f"Error in AvailableAPsAPI: {str(e)}")
             return Response({'error': 'Failed to fetch available APs'},
                           status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class TopAPsAPI(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        session_id = request.query_params.get('session_id')
+        target_date = request.query_params.get('date')
+
+        if not session_id:
+            return Response({'error': 'session_id is required'},
+                          status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            # Parse filter parameters
+            filters = parse_filter_params(request)
+            result = get_top_aps_ranking(session_id, target_date, **filters)
+            return Response(result, status=status.HTTP_200_OK)
+        except Exception as e:
+            logger.error(f"Error in TopAPsAPI: {str(e)}")
+            return Response({'error': 'Failed to fetch top APs data'},
+                          status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class HourlyHeatmapAPI(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        session_id = request.query_params.get('session_id')
+        target_date = request.query_params.get('date')
+
+        if not session_id:
+            return Response({'error': 'session_id is required'},
+                          status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            # Parse filter parameters
+            filters = parse_filter_params(request)
+            result = get_ap_hourly_heatmap(session_id, target_date, **filters)
+            return Response(result, status=status.HTTP_200_OK)
+        except Exception as e:
+            logger.error(f"Error in HourlyHeatmapAPI: {str(e)}")
+            return Response({'error': 'Failed to fetch heatmap data'},
+                          status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
