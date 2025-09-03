@@ -38,7 +38,7 @@ const Spatial = ({ sessionId, filters, filtersApplied }) => {
   if (error) return <Alert message={error} type="error" />;
 
   // Process data for Top APs Bar Chart - consistent top 20
-  const TOP_N = 20;
+  const TOP_N = 10;
   const topAPsChartOption = {
     title: {
       text: `Top ${TOP_N} Buildings by Activity`,
