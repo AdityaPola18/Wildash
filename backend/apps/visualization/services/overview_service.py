@@ -8,9 +8,15 @@ from .filter_utils import apply_filters
 
 def get_session_overview(session_id, **filters):
     """Retrieves overview statistics for a session with filters"""
+    import logging
+    logger = logging.getLogger(__name__)
+
+    logger.info(f"get_session_overview called with session_id={session_id}, filters={filters}")
+
     try:
         # Get the session
         session = UploadSession.objects.get(id=session_id)
+        logger.info(f"Found session: {session.name}")
 
         # Get the analysis data
         queryset = AnalyzedStay.objects.filter(upload_session_id=session_id)

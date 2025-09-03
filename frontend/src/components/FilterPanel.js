@@ -8,6 +8,7 @@ export const FilterPanel = ({
   filters,
   onFiltersChange,
   availableAPs,
+  apStats,
   onApplyFilters,
   onResetFilters
 }) => {
@@ -35,7 +36,7 @@ export const FilterPanel = ({
         <h3 className="text-lg font-medium text-gray-900">Filters</h3>
         <div className="flex items-center space-x-2">
           <span className="text-sm text-gray-500">
-            {filters.selectedAPs.size > 0 && `${filters.selectedAPs.size} APs selected`}
+            {filters.selectedAPs.size > 0 && `${filters.selectedAPs.size} buildings selected`}
           </span>
           <svg
             className={`w-5 h-5 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
@@ -60,11 +61,12 @@ export const FilterPanel = ({
               onDayTypeChange={updateDayType}
             />
 
-            {/* Spatial Filter */}
+            {/* Spatial Filter with AP Stats */}
             <SpatialFilter
               availableAPs={availableAPs}
               selectedAPs={filters.selectedAPs}
               onSelectedAPsChange={updateSelectedAPs}
+              apStats={apStats}
             />
           </div>
 

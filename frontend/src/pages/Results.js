@@ -1,8 +1,8 @@
 // frontend/src/pages/Results.js
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Routes, Route, NavLink, useSearchParams, Navigate } from 'react-router-dom';
 import { FilterPanel } from '../components';
-import { getAvailableAPs, getSessionOverview } from '../api/visualization';
+import { getAvailableAPs, getSessionOverview, getTopAPs } from '../api/visualization';
 import Temporal from './results/Temporal';
 import Spatial from './results/Spatial';
 import Flow from './results/Flow';
@@ -12,27 +12,30 @@ import Overview from './results/Overview';
 const formatDateTimeLocal = (dateTimeString) => {
   if (!dateTimeString) return '';
 
-  // Parse the datetime string and create a Date object
-  const date = new Date(dateTimeString);
+  // Handle different date formats
+  let date;
+  if (dateTimeString.includes('T')) {
+    date = new Date(dateTimeString);
+  } else {
+    date = new Date(dateTimeString.replace(' ', 'T'));
+  }
 
-  // Check if the date is valid
   if (isNaN(date.getTime())) return '';
 
-  // Format to YYYY-MM-DDTHH:MM (required format for datetime-local)
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   const hours = String(date.getHours()).padStart(2, '0');
   const minutes = String(date.getMinutes()).padStart(2, '0');
+  const seconds = String(date.getSeconds()).padStart(2, '0');
 
-  return `${year}-${month}-${day}T${hours}:${minutes}`;
+  return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`;
 };
 
 const Results = () => {
   const [searchParams] = useSearchParams();
   const sessionId = searchParams.get('session_id');
 
-  // Global filter state
   const [filters, setFilters] = useState({
     timeRange: { start: '', end: '' },
     dayType: 'all',
@@ -40,9 +43,10 @@ const Results = () => {
   });
 
   const [availableAPs, setAvailableAPs] = useState([]);
+  const [apStats, setApStats] = useState({});
   const [filtersApplied, setFiltersApplied] = useState(false);
 
-  // Fetch available APs and set initial time range on mount
+  // Fetch available APs and stats
   useEffect(() => {
     if (sessionId) {
       const fetchInitialData = async () => {
@@ -52,41 +56,59 @@ const Results = () => {
           const aps = apsRes.data.aps || [];
           setAvailableAPs(aps);
 
+          // Fetch AP stats for volume sorting
+          try {
+            const statsRes = await getTopAPs(sessionId, {});
+            const statsMap = {};
+            if (statsRes.data && Array.isArray(statsRes.data)) {
+              statsRes.data.forEach(ap => {
+                statsMap[ap.ap_name] = {
+                  activityCount: ap.activity_count,
+                  rank: ap.rank
+                };
+              });
+            }
+            setApStats(statsMap);
+          } catch (statsErr) {
+            console.error('Error fetching AP stats:', statsErr);
+          }
+
           // Fetch overview to get time range
           const overviewRes = await getSessionOverview(sessionId);
           const timeRange = overviewRes.data.timeRange;
 
-          // Set initial filters
-          setFilters(prev => ({
-            ...prev,
-            selectedAPs: new Set(aps),
-            timeRange: timeRange ? {
-              start: timeRange.startTime ? formatDateTimeLocal(timeRange.startTime) : '',
-              end: timeRange.endTime ? formatDateTimeLocal(timeRange.endTime) : ''
-            } : { start: '', end: '' }
-          }));
+          // Set initial filters with proper time format
+          const initialTimeRange = timeRange ? {
+            start: formatDateTimeLocal(timeRange.startTime || `${timeRange.startDate} 00:00:00`),
+            end: formatDateTimeLocal(timeRange.endTime || `${timeRange.endDate} 23:59:59`)
+          } : { start: '', end: '' };
+
+          setFilters({
+            timeRange: initialTimeRange,
+            dayType: 'all',
+            selectedAPs: new Set(aps)
+          });
         } catch (err) {
           console.error('Error fetching initial data:', err);
-          // Fallback: select all APs if available
-          setFilters(prev => ({ ...prev, selectedAPs: new Set(availableAPs) }));
         }
       };
       fetchInitialData();
     }
   }, [sessionId]);
 
-  const handleApplyFilters = () => {
-    setFiltersApplied(prev => !prev); // Trigger re-fetch in child components
-  };
+  const handleApplyFilters = useCallback(() => {
+    setFiltersApplied(prev => !prev);
+  }, []);
 
-  const handleResetFilters = () => {
+  const handleResetFilters = useCallback(() => {
+    const timeRange = filters.timeRange; // Keep original time range
     setFilters({
-      timeRange: { start: '', end: '' },
+      timeRange: timeRange,
       dayType: 'all',
       selectedAPs: new Set(availableAPs)
     });
     setFiltersApplied(prev => !prev);
-  };
+  }, [availableAPs, filters.timeRange]);
 
   const tabs = [
     { name: 'Overview', path: 'overview' },
@@ -136,6 +158,7 @@ const Results = () => {
           filters={filters}
           onFiltersChange={setFilters}
           availableAPs={availableAPs}
+          apStats={apStats}
           onApplyFilters={handleApplyFilters}
           onResetFilters={handleResetFilters}
         />
@@ -150,6 +173,7 @@ const Results = () => {
               sessionId={sessionId}
               filters={filters}
               filtersApplied={filtersApplied}
+              apStats={apStats}
             />
           } />
           <Route path="flow" element={

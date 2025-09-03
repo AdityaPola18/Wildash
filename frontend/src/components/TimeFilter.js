@@ -1,6 +1,5 @@
 // frontend/src/components/TimeFilter.js
 import React from 'react';
-import { Button } from './Button';
 
 export const TimeFilter = ({ timeRange, dayType, onTimeRangeChange, onDayTypeChange }) => {
   const dayTypeOptions = [
@@ -14,21 +13,30 @@ export const TimeFilter = ({ timeRange, dayType, onTimeRangeChange, onDayTypeCha
       <h4 className="font-medium text-gray-700">Time Filter</h4>
 
       {/* Date Range */}
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="text-sm text-gray-600">From:</label>
-        <input
-          type="datetime-local"
-          value={timeRange.start}
-          onChange={(e) => onTimeRangeChange({ ...timeRange, start: e.target.value })}
-          className="px-2 py-1 border border-gray-300 rounded text-sm focus:outline-none focus:ring-1 focus:ring-primary-500"
-        />
-        <label className="text-sm text-gray-600">To:</label>
-        <input
-          type="datetime-local"
-          value={timeRange.end}
-          onChange={(e) => onTimeRangeChange({ ...timeRange, end: e.target.value })}
-          className="px-2 py-1 border border-gray-300 rounded text-sm focus:outline-none focus:ring-1 focus:ring-primary-500"
-        />
+      <div className="space-y-2">
+        <div className="flex flex-col space-y-2">
+          <div className="flex items-center gap-2">
+            <label className="text-sm text-gray-600 min-w-[3rem]">From:</label>
+            <input
+              type="datetime-local"
+              step="1"
+              value={timeRange.start}
+              onChange={(e) => onTimeRangeChange({ ...timeRange, start: e.target.value })}
+              className="flex-1 px-2 py-1 border border-gray-300 rounded text-sm focus:outline-none focus:ring-1 focus:ring-primary-500"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="text-sm text-gray-600 min-w-[3rem]">To:</label>
+            <input
+              type="datetime-local"
+              step="1"
+              value={timeRange.end}
+              onChange={(e) => onTimeRangeChange({ ...timeRange, end: e.target.value })}
+              className="flex-1 px-2 py-1 border border-gray-300 rounded text-sm focus:outline-none focus:ring-1 focus:ring-primary-500"
+            />
+          </div>
+        </div>
+        <p className="text-xs text-gray-500">Time includes seconds for precise filtering</p>
       </div>
 
       {/* Day Type Filter */}

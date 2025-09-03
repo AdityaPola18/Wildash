@@ -9,11 +9,14 @@ const getVisualizationData = (endpoint, params) => {
 const addFilters = (params, filters) => {
   const newParams = { ...params };
 
-  if (filters.timeRange.start) {
-    newParams.start_time = filters.timeRange.start;
+  if (filters.timeRange && filters.timeRange.start) {
+    // Convert datetime-local format to backend expected format
+    const startDate = new Date(filters.timeRange.start);
+    newParams.start_time = startDate.toISOString();
   }
-  if (filters.timeRange.end) {
-    newParams.end_time = filters.timeRange.end;
+  if (filters.timeRange && filters.timeRange.end) {
+    const endDate = new Date(filters.timeRange.end);
+    newParams.end_time = endDate.toISOString();
   }
   if (filters.dayType && filters.dayType !== 'all') {
     newParams.day_type = filters.dayType;
@@ -34,10 +37,11 @@ export const getDailyCount = (sessionId, filters = {}, startDate, endDate) => {
   return getVisualizationData('temporal/daily_count', params);
 };
 
-export const getHourlyCount = (sessionId, filters = {}, date) => {
+export const getHourlyCount = (sessionId, filters = {}, date, includeBuildings = true) => {
   const params = addFilters({
     session_id: sessionId,
-    date: date
+    date: date,
+    include_buildings: includeBuildings
   }, filters);
   return getVisualizationData('temporal/hourly_count', params);
 };

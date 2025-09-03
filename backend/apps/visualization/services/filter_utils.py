@@ -1,6 +1,7 @@
 # backend/apps/visualization/services/filter_utils.py
 import pandas as pd
 from datetime import datetime
+import pytz
 
 
 def apply_filters(df, start_time=None, end_time=None, day_type=None, selected_aps=None):
@@ -34,11 +35,29 @@ def _apply_time_filter(df, start_time, end_time):
     df['starttime'] = pd.to_datetime(df['starttime'])
 
     if start_time:
-        start_dt = pd.to_datetime(start_time)
+        # Handle ISO format from frontend
+        if 'T' in start_time or 'Z' in start_time:
+            start_dt = pd.to_datetime(start_time).replace(tzinfo=None)
+        else:
+            start_dt = pd.to_datetime(start_time)
+
+        # Make timezone-naive for comparison
+        if start_dt.tzinfo:
+            start_dt = start_dt.replace(tzinfo=None)
+
         df = df[df['starttime'] >= start_dt]
 
     if end_time:
-        end_dt = pd.to_datetime(end_time)
+        # Handle ISO format from frontend
+        if 'T' in end_time or 'Z' in end_time:
+            end_dt = pd.to_datetime(end_time).replace(tzinfo=None)
+        else:
+            end_dt = pd.to_datetime(end_time)
+
+        # Make timezone-naive for comparison
+        if end_dt.tzinfo:
+            end_dt = end_dt.replace(tzinfo=None)
+
         df = df[df['starttime'] <= end_dt]
 
     return df
@@ -59,6 +78,10 @@ def _apply_day_type_filter(df, day_type):
     elif day_type == 'weekends':
         # Saturday=5, Sunday=6
         df = df[df['dayofweek'] >= 5]
+
+    # Clean up temporary column
+    if 'dayofweek' in df.columns:
+        df = df.drop('dayofweek', axis=1)
 
     return df
 
@@ -82,8 +105,6 @@ def _apply_ap_filter(df, selected_aps):
 
 def parse_filter_params(request):
     """Parse filter parameters from request"""
-    filters = {}
-
     # Time filters
     start_time = request.query_params.get('start_time')
     end_time = request.query_params.get('end_time')
