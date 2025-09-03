@@ -3,7 +3,8 @@ import pandas as pd
 import numpy as np
 from datetime import datetime
 from apps.analysis.models import AnalyzedStay
-from .filter_utils import apply_filters
+from .timezone_utils import convert_utc_to_display_timezone
+from .simple_filters import apply_simple_filters
 
 
 def get_od_flow(session_id, target_date=None, **filters):
@@ -14,12 +15,16 @@ def get_od_flow(session_id, target_date=None, **filters):
 
     data = list(queryset.values())
     df = pd.DataFrame(data)
-    df = apply_filters(df, **filters)
+    
+    # Convert UTC data to display timezone
+    df = convert_utc_to_display_timezone(df, session_id)
+    
+    # Apply simple filters
+    df = apply_simple_filters(df, session_id, **filters)
 
     if not target_date:
-        # Ensure timezone-naive datetime for date extraction
-        df['starttime'] = pd.to_datetime(df['starttime'], utc=True).dt.tz_localize(None)
-        dates = df['starttime'].dt.date
+        # Data is already in display timezone
+        dates = pd.to_datetime(df['starttime']).dt.date
         target_date = dates.min()
     else:
         target_date = datetime.strptime(target_date, '%Y-%m-%d').date()
@@ -40,18 +45,22 @@ def get_map_flow(session_id, target_date=None, **filters):
 
     data = list(queryset.values())
     df = pd.DataFrame(data)
-    df = apply_filters(df, **filters)
+    
+    # Convert UTC data to display timezone
+    df = convert_utc_to_display_timezone(df, session_id)
+    
+    # Apply simple filters
+    df = apply_simple_filters(df, session_id, **filters)
 
     if not target_date:
-        # Ensure timezone-naive datetime for date extraction
-        df['starttime'] = pd.to_datetime(df['starttime'], utc=True).dt.tz_localize(None)
-        dates = df['starttime'].dt.date
+        # Data is already in display timezone
+        dates = pd.to_datetime(df['starttime']).dt.date
         target_date = dates.min()
     else:
         target_date = datetime.strptime(target_date, '%Y-%m-%d').date()
 
-    # Ensure consistent timezone handling
-    df['starttime'] = pd.to_datetime(df['starttime'], utc=True).dt.tz_localize(None)
+    # Data is already in display timezone
+    df['starttime'] = pd.to_datetime(df['starttime'])
     df['date'] = df['starttime'].dt.date
     df_filtered = df[df['date'] == target_date]
 
@@ -68,12 +77,12 @@ def get_map_flow(session_id, target_date=None, **filters):
 
 
 def _get_od_flow_data(df, target_date):
-    """Extract OD flow data with proper timezone handling"""
+    """Extract OD flow data (data already in display timezone)"""
     if df.empty:
         return pd.DataFrame()
 
-    # Ensure timezone-naive datetime
-    df['starttime'] = pd.to_datetime(df['starttime'], utc=True).dt.tz_localize(None)
+    # Data is already in display timezone
+    df['starttime'] = pd.to_datetime(df['starttime'])
     df['date'] = df['starttime'].dt.date
     df1 = df[df['date'] == target_date]
 
@@ -114,9 +123,9 @@ def _extract_od_movements(df1):
         "Endlng1": "end_lng"
     })
 
-    # Ensure timezone-naive datetime for duration calculation
-    df1_od['starttime'] = pd.to_datetime(df1_od['starttime'], utc=True).dt.tz_localize(None)
-    df1_od['endtime'] = pd.to_datetime(df1_od['endtime'], utc=True).dt.tz_localize(None)
+    # Data is already in display timezone - calculate duration
+    df1_od['starttime'] = pd.to_datetime(df1_od['starttime'])
+    df1_od['endtime'] = pd.to_datetime(df1_od['endtime'])
 
     df1_od['duration'] = (df1_od['endtime'] - df1_od['starttime']) / np.timedelta64(1, 's')
 
@@ -136,11 +145,20 @@ def _build_network_data(df1_od):
 
     if not flow_table.empty:
         for _, row in flow_table.iterrows():
+            # Add forward direction if there is flow
             if row['S_to_E_flow'] > 0:
                 edges.append({
                     'from': row['Startbuilding'],
                     'to': row['Endbuilding'],
                     'value': int(row['S_to_E_flow'])
+                })
+            
+            # Add reverse direction if there is reverse flow
+            if row['E_to_S_flow'] > 0:
+                edges.append({
+                    'from': row['Endbuilding'],
+                    'to': row['Startbuilding'],
+                    'value': int(row['E_to_S_flow'])
                 })
 
     return {'nodes': nodes, 'edges': edges}
@@ -246,8 +264,8 @@ def _get_flows_data(df, target_date):
 
     building_coords = {}
 
-    # Ensure timezone-naive datetime
-    df['starttime'] = pd.to_datetime(df['starttime'], utc=True).dt.tz_localize(None)
+    # Data is already in display timezone
+    df['starttime'] = pd.to_datetime(df['starttime'])
     df['date'] = df['starttime'].dt.date
     df_filtered = df[df['date'] == target_date]
 
@@ -260,16 +278,31 @@ def _get_flows_data(df, target_date):
     for _, row in flow_table.iterrows():
         from_building = row['Startbuilding']
         to_building = row['Endbuilding']
-        flow_value = int(row['S_to_E_flow'])
-
-        if flow_value > 0 and from_building in building_coords and to_building in building_coords:
+        
+        # Add forward direction if there is flow
+        s_to_e_flow = int(row['S_to_E_flow'])
+        if s_to_e_flow > 0 and from_building in building_coords and to_building in building_coords:
             from_coords = building_coords[from_building]
             to_coords = building_coords[to_building]
 
             flows_data.append({
                 'from': from_building,
                 'to': to_building,
-                'value': flow_value,
+                'value': s_to_e_flow,
+                'fromCoords': [from_coords[0], from_coords[1]],
+                'toCoords': [to_coords[0], to_coords[1]]
+            })
+        
+        # Add reverse direction if there is reverse flow
+        e_to_s_flow = int(row['E_to_S_flow'])
+        if e_to_s_flow > 0 and to_building in building_coords and from_building in building_coords:
+            from_coords = building_coords[to_building]
+            to_coords = building_coords[from_building]
+
+            flows_data.append({
+                'from': to_building,
+                'to': from_building,
+                'value': e_to_s_flow,
                 'fromCoords': [from_coords[0], from_coords[1]],
                 'toCoords': [to_coords[0], to_coords[1]]
             })

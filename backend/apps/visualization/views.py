@@ -22,20 +22,17 @@ class DailyUserCountAPI(APIView):
         session_id = request.query_params.get('session_id')
         start_date = request.query_params.get('start_date')
         end_date = request.query_params.get('end_date')
+        start_time = request.query_params.get('start_time')
+        end_time = request.query_params.get('end_time')
 
         if not session_id:
             return Response({'error': 'session_id is required'},
                           status=status.HTTP_400_BAD_REQUEST)
 
-        try:
-            # Parse filter parameters
-            filters = parse_filter_params(request)
-            result = get_daily_user_count(session_id, start_date, end_date, **filters)
-            return Response(result, status=status.HTTP_200_OK)
-        except Exception as e:
-            logger.error(f"Error in DailyUserCountAPI: {str(e)}")
-            return Response({'error': 'Failed to fetch daily user count'},
-                          status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        # Parse filter parameters
+        filters = parse_filter_params(request)
+        result = get_daily_user_count(session_id, start_date or start_time, end_date or end_time, **filters)
+        return Response(result, status=status.HTTP_200_OK)
 
 
 class HourlyUserCountAPI(APIView):

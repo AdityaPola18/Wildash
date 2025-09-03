@@ -5,6 +5,7 @@ Simplified file processing module for handling various file formats
 import pandas as pd
 import uuid
 import logging
+import pytz
 from django.db import transaction
 from apps.data.models import Core, GeoSpecial
 
@@ -38,9 +39,25 @@ class FileProcessor:
             df = pd.read_csv(file)
             df.columns = df.columns.str.lower().str.strip()
             
-            # Convert timestamp column
+            # Convert timestamp column with timezone handling
             if 'timestamp' in df.columns:
                 df['timestamp'] = pd.to_datetime(df['timestamp'])
+                
+                # Handle timezone conversion if upload session has timezone info
+                if file_upload and file_upload.session:
+                    session_timezone = file_upload.session.timezone
+                    timezone_map = {
+                        'EST': 'US/Eastern',
+                        'EDT': 'US/Eastern', 
+                        'CST': 'US/Central',
+                        'CDT': 'US/Central',
+                        'PST': 'US/Pacific',
+                        'PDT': 'US/Pacific',
+                        'UTC': 'UTC'
+                    }
+                    
+                    source_tz = pytz.timezone(timezone_map.get(session_timezone, 'US/Eastern'))
+                    df['timestamp'] = df['timestamp'].dt.tz_localize(source_tz).dt.tz_convert(pytz.UTC)
             
             # Create core records
             core_records = []

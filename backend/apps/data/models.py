@@ -8,6 +8,7 @@ class UploadSession(models.Model):
     user = models.ForeignKey('authe.User', on_delete=models.CASCADE, related_name='upload_sessions')
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True, null=True)
+    timezone = models.CharField(max_length=10, default='EST', help_text='Timezone of the uploaded data')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

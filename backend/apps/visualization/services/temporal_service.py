@@ -2,7 +2,8 @@
 import pandas as pd
 from datetime import datetime
 from apps.analysis.models import AnalyzedStay
-from .filter_utils import apply_filters
+from .timezone_utils import convert_utc_to_display_timezone, parse_time_filter_to_utc
+from .simple_filters import apply_simple_filters
 
 
 def get_daily_user_count(session_id, start_date=None, end_date=None, **filters):
@@ -13,20 +14,31 @@ def get_daily_user_count(session_id, start_date=None, end_date=None, **filters):
 
     data = list(queryset.values())
     df = pd.DataFrame(data)
-    df = apply_filters(df, **filters)
+    
+    # Convert UTC data to display timezone
+    df = convert_utc_to_display_timezone(df, session_id)
+    
+    # Apply simple filters (removing timezone-specific filter logic)
+    df = apply_simple_filters(df, session_id, **filters)
 
     if df.empty:
         return []
 
     if not start_date or not end_date:
-        # Ensure timezone-naive datetime for date extraction
-        df['starttime'] = pd.to_datetime(df['starttime'], utc=True).dt.tz_localize(None)
-        dates = df['starttime'].dt.date
+        dates = pd.to_datetime(df['starttime']).dt.date
         start_date = start_date or dates.min()
         end_date = end_date or dates.max()
     else:
-        start_date = datetime.strptime(start_date, '%Y-%m-%d').date()
-        end_date = datetime.strptime(end_date, '%Y-%m-%d').date()
+        # Handle both date strings (YYYY-MM-DD) and datetime strings (ISO format)
+        if 'T' in str(start_date):
+            start_date = pd.to_datetime(start_date).date()
+        else:
+            start_date = datetime.strptime(start_date, '%Y-%m-%d').date()
+            
+        if 'T' in str(end_date):
+            end_date = pd.to_datetime(end_date).date()
+        else:
+            end_date = datetime.strptime(end_date, '%Y-%m-%d').date()
 
     return _calculate_daily_user_count(df, start_date, end_date)
 
@@ -39,15 +51,19 @@ def get_hourly_user_count(session_id, target_date=None, include_buildings=False,
 
     data = list(queryset.values())
     df = pd.DataFrame(data)
-    df = apply_filters(df, **filters)
+    
+    # Convert UTC data to display timezone
+    df = convert_utc_to_display_timezone(df, session_id)
+    
+    # Apply simple filters
+    df = apply_simple_filters(df, session_id, **filters)
 
     if df.empty:
         return {'total': [], 'buildings': {}}
 
     if not target_date:
-        # Ensure timezone-naive datetime for date extraction
-        df['starttime'] = pd.to_datetime(df['starttime'], utc=True).dt.tz_localize(None)
-        dates = df['starttime'].dt.date
+        # Data is already in display timezone
+        dates = pd.to_datetime(df['starttime']).dt.date
         target_date = dates.min() if not dates.empty else None
 
     if target_date:
@@ -66,9 +82,9 @@ def get_hourly_user_count(session_id, target_date=None, include_buildings=False,
 
 
 def _calculate_daily_user_count(df, start_date, end_date):
-    """Calculate daily user statistics with proper timezone handling."""
-    # Ensure timezone-naive datetime
-    df['starttime'] = pd.to_datetime(df['starttime'], utc=True).dt.tz_localize(None)
+    """Calculate daily user statistics (data already in display timezone)."""
+    # Data is already in display timezone
+    df['starttime'] = pd.to_datetime(df['starttime'])
     df['date'] = df['starttime'].dt.date
     df['dow'] = df['starttime'].dt.dayofweek
 
@@ -84,12 +100,12 @@ def _calculate_daily_user_count(df, start_date, end_date):
 
 
 def _calculate_hourly_user_count(df, target_date):
-    """Calculate hourly user statistics with proper timezone handling."""
+    """Calculate hourly user statistics (data already in display timezone)."""
     if 'starttime' not in df.columns:
         return []
 
-    # The timezone conversion is already handled in apply_filters
-    df['starttime'] = pd.to_datetime(df['starttime'], utc=True).dt.tz_localize(None)
+    # Data is already in display timezone
+    df['starttime'] = pd.to_datetime(df['starttime'])
     df['date'] = df['starttime'].dt.date
     df_day = df[df['date'] == target_date]
 
@@ -109,12 +125,12 @@ def _calculate_hourly_user_count(df, target_date):
 
 
 def _calculate_hourly_by_building(df, target_date):
-    """Calculate hourly user count per building with proper timezone handling."""
+    """Calculate hourly user count per building (data already in display timezone)."""
     if df.empty:
         return {}
 
-    # Ensure timezone-naive datetime
-    df['starttime'] = pd.to_datetime(df['starttime'], utc=True).dt.tz_localize(None)
+    # Data is already in display timezone
+    df['starttime'] = pd.to_datetime(df['starttime'])
     df['date'] = df['starttime'].dt.date
     df_day = df[df['date'] == target_date]
 

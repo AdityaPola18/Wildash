@@ -46,6 +46,7 @@ const Results = () => {
   const [availableAPs, setAvailableAPs] = useState([]);
   const [apStats, setApStats] = useState({});
   const [filtersApplied, setFiltersApplied] = useState(false);
+  const [originalTimeRange, setOriginalTimeRange] = useState({ start: '', end: '' });
 
   // Fetch available APs and stats
   useEffect(() => {
@@ -84,6 +85,9 @@ const Results = () => {
             end: formatDateTimeLocal(timeRange.endTime || `${timeRange.endDate} 23:59:59`)
           } : { start: '', end: '' };
 
+          // Store original time range for reset functionality
+          setOriginalTimeRange(initialTimeRange);
+
           setFilters({
             timeRange: initialTimeRange,
             dayType: 'all',
@@ -103,15 +107,14 @@ const Results = () => {
   }, []);
 
   const handleResetFilters = useCallback(() => {
-    const timeRange = filters.timeRange; // Keep original time range
     setFilters({
-      timeRange: timeRange,
+      timeRange: originalTimeRange,
       dayType: 'all',
       selectedAPs: new Set(availableAPs),
       timezone: 'EST' // Reset to default timezone
     });
     setFiltersApplied(prev => !prev);
-  }, [availableAPs, filters.timeRange]);
+  }, [availableAPs, originalTimeRange]);
 
   const tabs = [
     { name: 'Overview', path: 'overview' },
@@ -164,6 +167,7 @@ const Results = () => {
           apStats={apStats}
           onApplyFilters={handleApplyFilters}
           onResetFilters={handleResetFilters}
+          originalTimeRange={originalTimeRange}
         />
       </div>
 

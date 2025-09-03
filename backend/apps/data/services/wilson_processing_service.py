@@ -8,6 +8,7 @@ import io
 import zipfile
 from django.utils.timezone import make_aware
 from datetime import datetime
+import pytz
 import uuid
 import logging
 from apps.data.models import Core
@@ -139,7 +140,7 @@ def process_user_info(user_info):
 
     return df_action
 
-def process_wilson_file(file):
+def process_wilson_file(file, upload_session=None):
     """Process a Wilson data file and extract the connection data."""
     user_info = []
     daemon_info = []
@@ -214,9 +215,24 @@ def process_wilson_file(file):
                 continue
 
             timestamp = row['DateTime']
-            # Convert timestamp to aware datetime if it's naive
+            # Convert timestamp with proper timezone handling
             if timestamp.tzinfo is None:
-                timestamp = make_aware(timestamp)
+                # Get the data timezone from upload session
+                data_timezone = upload_session.timezone if upload_session else 'EST'
+                timezone_map = {
+                    'EST': 'US/Eastern',
+                    'EDT': 'US/Eastern', 
+                    'CST': 'US/Central',
+                    'CDT': 'US/Central',
+                    'PST': 'US/Pacific',
+                    'PDT': 'US/Pacific',
+                    'UTC': 'UTC'
+                }
+                
+                # Convert data timezone to UTC for storage
+                source_tz = pytz.timezone(timezone_map.get(data_timezone, 'US/Eastern'))
+                timestamp = source_tz.localize(timestamp)
+                timestamp = timestamp.astimezone(pytz.UTC)
 
             core_records.append(Core(
                 id=uuid.uuid4(),

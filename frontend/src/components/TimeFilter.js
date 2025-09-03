@@ -1,86 +1,111 @@
 // frontend/src/components/TimeFilter.js
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { Button } from './Button';
 
-export const TimeFilter = ({ timeRange, dayType, timezone, onTimeRangeChange, onDayTypeChange }) => {
+export const TimeFilter = ({ 
+  timeRange, 
+  dayType, 
+  onTimeRangeChange, 
+  onDayTypeChange, 
+  onApply, 
+  onReset,
+  originalTimeRange 
+}) => {
+  const [localTimeRange, setLocalTimeRange] = useState(timeRange);
+  const [localDayType, setLocalDayType] = useState(dayType);
+
+  // Update local state when props change
+  useEffect(() => {
+    setLocalTimeRange(timeRange);
+    setLocalDayType(dayType);
+  }, [timeRange, dayType]);
+
   const dayTypeOptions = [
     { value: 'all', label: 'All Days' },
     { value: 'weekdays', label: 'Weekdays' },
     { value: 'weekends', label: 'Weekends' }
   ];
 
-  const getTimezoneDisplay = (tz) => {
-    const timezoneInfo = {
-      'EST': 'EST (UTC-5)',
-      'EDT': 'EDT (UTC-4)',
-      'CST': 'CST (UTC-6)',
-      'CDT': 'CDT (UTC-5)',
-      'PST': 'PST (UTC-8)',
-      'PDT': 'PDT (UTC-7)',
-      'UTC': 'UTC (UTC+0)'
-    };
-    return timezoneInfo[tz] || 'EST (UTC-5)';
+  const handleApply = () => {
+    onTimeRangeChange(localTimeRange);
+    onDayTypeChange(localDayType);
+    onApply();
+  };
+
+  const handleReset = () => {
+    const resetTimeRange = originalTimeRange || { start: '', end: '' };
+    const resetDayType = 'all';
+    
+    setLocalTimeRange(resetTimeRange);
+    setLocalDayType(resetDayType);
+    onTimeRangeChange(resetTimeRange);
+    onDayTypeChange(resetDayType);
+    onReset();
   };
 
   return (
-    <div className="space-y-4">
-      <h4 className="font-medium text-gray-700">Time Range</h4>
+    <div className="bg-white border border-gray-200 rounded-lg p-4">
+      <div className="space-y-4">
+        <h4 className="font-medium text-gray-700">Time Range Filter</h4>
 
-      {/* Timezone Display Badge */}
-      <div className="flex items-center space-x-2 mb-3">
-        <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-        <span className="text-sm font-medium text-blue-700 bg-blue-100 px-3 py-1 rounded-full">
-          {getTimezoneDisplay(timezone)}
-        </span>
-      </div>
-
-      {/* Date Range */}
-      <div className="space-y-2">
-        <div className="flex flex-col space-y-2">
-          <div className="flex items-center gap-2">
-            <label className="text-sm text-gray-600 min-w-[3rem]">From:</label>
-            <input
-              type="datetime-local"
-              step="1"
-              value={timeRange.start}
-              onChange={(e) => onTimeRangeChange({ ...timeRange, start: e.target.value })}
-              className="flex-1 px-2 py-1 border border-gray-300 rounded text-sm focus:outline-none focus:ring-1 focus:ring-primary-500"
-            />
+        {/* Date Range */}
+        <div className="space-y-3">
+          <label className="text-sm font-medium text-gray-600">Time Range:</label>
+          <div className="flex flex-col space-y-2">
+            <div className="flex items-center gap-2">
+              <label className="text-sm text-gray-600 min-w-[3rem]">From:</label>
+              <input
+                type="datetime-local"
+                step="1"
+                value={localTimeRange.start}
+                onChange={(e) => setLocalTimeRange({ ...localTimeRange, start: e.target.value })}
+                className="flex-1 px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <label className="text-sm text-gray-600 min-w-[3rem]">To:</label>
+              <input
+                type="datetime-local"
+                step="1"
+                value={localTimeRange.end}
+                onChange={(e) => setLocalTimeRange({ ...localTimeRange, end: e.target.value })}
+                className="flex-1 px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <label className="text-sm text-gray-600 min-w-[3rem]">To:</label>
-            <input
-              type="datetime-local"
-              step="1"
-              value={timeRange.end}
-              onChange={(e) => onTimeRangeChange({ ...timeRange, end: e.target.value })}
-              className="flex-1 px-2 py-1 border border-gray-300 rounded text-sm focus:outline-none focus:ring-1 focus:ring-primary-500"
-            />
+          <p className="text-xs text-gray-500">
+            All times are displayed in the timezone set during data upload
+          </p>
+        </div>
+
+        {/* Day Type Filter */}
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-gray-600">Days:</label>
+          <div className="flex bg-gray-100 rounded-md p-1">
+            {dayTypeOptions.map((option) => (
+              <button
+                key={option.value}
+                onClick={() => setLocalDayType(option.value)}
+                className={`px-3 py-1 text-sm rounded transition-colors ${
+                  localDayType === option.value
+                    ? 'bg-white text-blue-600 shadow-sm'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
           </div>
         </div>
-        <p className="text-xs text-gray-500">
-          All times are interpreted in <span className="font-medium text-blue-600">{getTimezoneDisplay(timezone)}</span>
-        </p>
-      </div>
 
-      {/* Day Type Filter */}
-      <div className="flex items-center gap-4">
-        <label className="text-sm text-gray-600">Days:</label>
-        <div className="flex bg-gray-100 rounded-md p-1">
-          {dayTypeOptions.map((option) => (
-            <button
-              key={option.value}
-              onClick={() => onDayTypeChange(option.value)}
-              className={`px-3 py-1 text-sm rounded transition-colors ${
-                dayType === option.value
-                  ? 'bg-white text-primary-600 shadow-sm'
-                  : 'text-gray-600 hover:text-gray-900'
-              }`}
-            >
-              {option.label}
-            </button>
-          ))}
+        {/* Action Buttons */}
+        <div className="flex justify-end space-x-2 pt-2 border-t border-gray-200">
+          <Button variant="outline" onClick={handleReset}>
+            Reset
+          </Button>
+          <Button onClick={handleApply}>
+            Apply
+          </Button>
         </div>
       </div>
     </div>

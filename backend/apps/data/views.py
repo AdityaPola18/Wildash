@@ -37,7 +37,8 @@ class UploadDataView(APIView):
             # 创建上传会话
             session = UploadSession.objects.create(
                 user=request.user,
-                name=f"{file.name} - {datetime.now().strftime('%Y-%m-%d %H:%M')}"
+                name=f"{file.name} - {datetime.now().strftime('%Y-%m-%d %H:%M')}",
+                timezone=request.data.get('timezone', 'EST')
             )
 
             # 创建文件上传记录
