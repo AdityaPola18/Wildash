@@ -51,7 +51,7 @@ const Temporal = ({ sessionId, filters, filtersApplied }) => {
       trigger: 'axis',
       formatter: (params) => {
         const data = params[0];
-        const date = new Date(data.name);
+        const date = new Date(data.name + 'T00:00:00');
         const formattedDate = date.toLocaleDateString('en-US', {
           month: 'short',
           day: 'numeric',
@@ -66,7 +66,7 @@ const Temporal = ({ sessionId, filters, filtersApplied }) => {
       axisLabel: {
         rotate: 45,
         formatter: (value) => {
-          const date = new Date(value);
+          const date = new Date(value + 'T00:00:00');
           return `${date.getMonth() + 1}/${date.getDate()}`;
         }
       }
@@ -77,9 +77,17 @@ const Temporal = ({ sessionId, filters, filtersApplied }) => {
     },
     series: [{
       data: dailyData.map(item => item.count),
-      type: 'bar',
+      type: 'line',
+      smooth: true,
+      lineStyle: {
+        width: 3,
+        color: '#3b82f6'
+      },
       itemStyle: {
         color: '#3b82f6'
+      },
+      emphasis: {
+        focus: 'series'
       }
     }],
     dataZoom: [

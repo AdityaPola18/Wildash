@@ -43,18 +43,42 @@ const Flow = ({ sessionId, filters, filtersApplied }) => {
         const nodes = networkRes.data.nodes.map(node => ({
           id: node.id,
           name: node.label,
-          symbolSize: 30,
-        }));
-
-        const links = networkRes.data.edges.map(edge => ({
-          source: edge.from,
-          target: edge.to,
-          value: edge.value,
-          lineStyle: {
-            width: Math.min(10, Math.max(1, (edge.value / maxValue) * 10)),
-            color: `rgba(59, 130, 246, ${0.3 + (edge.value / maxValue) * 0.7})`,
+          symbolSize: 12,
+          itemStyle: {
+            color: '#3b82f6'
           }
         }));
+
+        const addBidirectionalInfo = (edges) => {
+          const flowMap = new Map();
+          
+          edges.forEach(edge => {
+            const key = `${edge.from}-${edge.to}`;
+            flowMap.set(key, edge.value);
+          });
+          
+          return edges.map(edge => {
+            const width = Math.min(10, Math.max(1, (edge.value / maxValue) * 10));
+            const arrowSize = Math.max(width * 1.5, 8);
+            const reverseKey = `${edge.to}-${edge.from}`;
+            const reverseValue = flowMap.get(reverseKey) || 0;
+            
+            return {
+              source: edge.from,
+              target: edge.to,
+              value: edge.value,
+              reverseValue: reverseValue,
+              symbol: ['none', 'triangle'],
+              symbolSize: [0, arrowSize],
+              lineStyle: {
+                width,
+                color: `rgba(59, 130, 246, ${0.3 + (edge.value / maxValue) * 0.7})`,
+              }
+            };
+          });
+        };
+
+        const links = addBidirectionalInfo(networkRes.data.edges);
 
         setFlowData({ nodes, links });
 
@@ -82,7 +106,10 @@ const Flow = ({ sessionId, filters, filtersApplied }) => {
     tooltip: {
       formatter: (params) => {
         if (params.dataType === 'edge') {
-          return `${params.data.source} → ${params.data.target}<br/>Flow: ${params.data.value}`;
+          const data = params.data;
+          return `<strong>${data.source} ↔ ${data.target}</strong><br/>` +
+                 `${data.source} → ${data.target}: ${data.value}<br/>` +
+                 `${data.target} → ${data.source}: ${data.reverseValue}`;
         }
         return `Building: ${params.name}`;
       }
@@ -117,18 +144,21 @@ const Flow = ({ sessionId, filters, filtersApplied }) => {
         labelLayout: {
           hideOverlap: true
         },
-        edgeSymbol: ['none', 'arrow'],
-        edgeSymbolSize: [4, 10],
+        edgeSymbol: ['none', 'triangle'],
+        edgeSymbolSize: [0, 8],
         edgeLabel: {
-          show: true,
-          formatter: (params) => params.data.value > 2 ? params.data.value : '',
-          color: '#666',
-          fontSize: 9
+          show: false
         },
         emphasis: {
           focus: 'adjacency',
+          itemStyle: {
+            color: '#1d4ed8',
+            shadowBlur: 6,
+            shadowColor: 'rgba(29, 78, 216, 0.4)'
+          },
           lineStyle: {
-            width: 10
+            opacity: 0.9,
+            color: 'rgba(29, 78, 216, 0.8)'
           },
           blurScope: 'coordinateSystem'
         }
