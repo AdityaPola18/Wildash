@@ -1,7 +1,7 @@
 // frontend/src/pages/results/Overview.js
 import React, { useEffect, useState } from 'react';
 import { Card, Alert } from '../../components';
-import { getSessionOverview, getDailyCount, getTopAPs } from '../../api/visualization';
+import { getSessionOverview, getDailyCount } from '../../api/visualization';
 
 const Overview = ({ sessionId, filters, filtersApplied, apStats }) => {
   const [overviewData, setOverviewData] = useState(null);

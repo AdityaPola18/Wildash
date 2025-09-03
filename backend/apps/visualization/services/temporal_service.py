@@ -19,7 +19,9 @@ def get_daily_user_count(session_id, start_date=None, end_date=None, **filters):
         return []
 
     if not start_date or not end_date:
-        dates = pd.to_datetime(df['starttime']).dt.date
+        # Ensure timezone-naive datetime for date extraction
+        df['starttime'] = pd.to_datetime(df['starttime'], utc=True).dt.tz_localize(None)
+        dates = df['starttime'].dt.date
         start_date = start_date or dates.min()
         end_date = end_date or dates.max()
     else:
@@ -43,7 +45,9 @@ def get_hourly_user_count(session_id, target_date=None, include_buildings=False,
         return {'total': [], 'buildings': {}}
 
     if not target_date:
-        dates = pd.to_datetime(df['starttime']).dt.date
+        # Ensure timezone-naive datetime for date extraction
+        df['starttime'] = pd.to_datetime(df['starttime'], utc=True).dt.tz_localize(None)
+        dates = df['starttime'].dt.date
         target_date = dates.min() if not dates.empty else None
 
     if target_date:
@@ -62,9 +66,11 @@ def get_hourly_user_count(session_id, target_date=None, include_buildings=False,
 
 
 def _calculate_daily_user_count(df, start_date, end_date):
-    """Calculate daily user statistics."""
-    df['date'] = pd.to_datetime(df['starttime']).dt.date
-    df['dow'] = pd.to_datetime(df['starttime']).dt.dayofweek
+    """Calculate daily user statistics with proper timezone handling."""
+    # Ensure timezone-naive datetime
+    df['starttime'] = pd.to_datetime(df['starttime'], utc=True).dt.tz_localize(None)
+    df['date'] = df['starttime'].dt.date
+    df['dow'] = df['starttime'].dt.dayofweek
 
     df_filtered = df[(df['date'] >= start_date) & (df['date'] <= end_date)]
 
@@ -78,14 +84,19 @@ def _calculate_daily_user_count(df, start_date, end_date):
 
 
 def _calculate_hourly_user_count(df, target_date):
-    """Calculate hourly user statistics."""
-    df['date'] = pd.to_datetime(df['starttime']).dt.date
+    """Calculate hourly user statistics with proper timezone handling."""
+    if 'starttime' not in df.columns:
+        return []
+
+    # The timezone conversion is already handled in apply_filters
+    df['starttime'] = pd.to_datetime(df['starttime'], utc=True).dt.tz_localize(None)
+    df['date'] = df['starttime'].dt.date
     df_day = df[df['date'] == target_date]
 
     if df_day.empty:
         return []
 
-    df_day['hour'] = pd.to_datetime(df_day['starttime']).dt.hour
+    df_day['hour'] = df_day['starttime'].dt.hour
 
     user_hourly = df_day[['hour', 'user_index']].groupby('hour').nunique().reset_index()
     user_hourly = user_hourly.rename(columns={'user_index': 'count'})
@@ -98,18 +109,20 @@ def _calculate_hourly_user_count(df, target_date):
 
 
 def _calculate_hourly_by_building(df, target_date):
-    """Calculate hourly user count per building."""
+    """Calculate hourly user count per building with proper timezone handling."""
     if df.empty:
         return {}
 
-    df['date'] = pd.to_datetime(df['starttime']).dt.date
+    # Ensure timezone-naive datetime
+    df['starttime'] = pd.to_datetime(df['starttime'], utc=True).dt.tz_localize(None)
+    df['date'] = df['starttime'].dt.date
     df_day = df[df['date'] == target_date]
 
     if df_day.empty:
         return {}
 
     df_day = df_day.copy()
-    df_day['hour'] = pd.to_datetime(df_day['starttime']).dt.hour
+    df_day['hour'] = df_day['starttime'].dt.hour
 
     all_buildings = set()
     if 'start_building' in df_day.columns:

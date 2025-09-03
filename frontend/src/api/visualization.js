@@ -5,24 +5,51 @@ const getVisualizationData = (endpoint, params) => {
   return api.get(`visualization/${endpoint}/`, { params });
 };
 
+// Convert local datetime to specified timezone for backend
+const convertTimeToTimezone = (datetimeLocal, timezone) => {
+  if (!datetimeLocal || !timezone) return datetimeLocal;
+
+  // Parse the datetime-local value (which is in user's local representation)
+  const localDate = new Date(datetimeLocal);
+
+  // Get timezone offset mapping
+  const timezoneOffsets = {
+    'EST': -5 * 60, // UTC-5 in minutes
+    'EDT': -4 * 60, // UTC-4 in minutes
+    'CST': -6 * 60, // UTC-6 in minutes
+    'CDT': -5 * 60, // UTC-5 in minutes
+    'PST': -8 * 60, // UTC-8 in minutes
+    'PDT': -7 * 60, // UTC-7 in minutes
+    'UTC': 0        // UTC in minutes
+  };
+
+  const offsetMinutes = timezoneOffsets[timezone] || -5; // Default to EST
+
+  // Create a new date representing the time in the specified timezone
+  // We want to interpret the datetime-local input as being in the specified timezone
+  const timezoneDate = new Date(localDate.getTime() - (offsetMinutes * 60 * 1000));
+
+  return timezoneDate.toISOString();
+};
+
 // Add filters to all API calls
 const addFilters = (params, filters) => {
   const newParams = { ...params };
 
   if (filters.timeRange && filters.timeRange.start) {
-    // Convert datetime-local format to backend expected format
-    const startDate = new Date(filters.timeRange.start);
-    newParams.start_time = startDate.toISOString();
+    newParams.start_time = convertTimeToTimezone(filters.timeRange.start, filters.timezone);
   }
   if (filters.timeRange && filters.timeRange.end) {
-    const endDate = new Date(filters.timeRange.end);
-    newParams.end_time = endDate.toISOString();
+    newParams.end_time = convertTimeToTimezone(filters.timeRange.end, filters.timezone);
   }
   if (filters.dayType && filters.dayType !== 'all') {
     newParams.day_type = filters.dayType;
   }
   if (filters.selectedAPs && filters.selectedAPs.size > 0) {
     newParams.selected_aps = Array.from(filters.selectedAPs).join(',');
+  }
+  if (filters.timezone) {
+    newParams.timezone = filters.timezone;
   }
 
   return newParams;

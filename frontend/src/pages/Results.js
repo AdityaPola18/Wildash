@@ -39,7 +39,8 @@ const Results = () => {
   const [filters, setFilters] = useState({
     timeRange: { start: '', end: '' },
     dayType: 'all',
-    selectedAPs: new Set()
+    selectedAPs: new Set(),
+    timezone: 'EST' // Default timezone
   });
 
   const [availableAPs, setAvailableAPs] = useState([]);
@@ -86,7 +87,8 @@ const Results = () => {
           setFilters({
             timeRange: initialTimeRange,
             dayType: 'all',
-            selectedAPs: new Set(aps)
+            selectedAPs: new Set(aps),
+            timezone: 'EST' // Default to EST as mentioned by user
           });
         } catch (err) {
           console.error('Error fetching initial data:', err);
@@ -105,7 +107,8 @@ const Results = () => {
     setFilters({
       timeRange: timeRange,
       dayType: 'all',
-      selectedAPs: new Set(availableAPs)
+      selectedAPs: new Set(availableAPs),
+      timezone: 'EST' // Reset to default timezone
     });
     setFiltersApplied(prev => !prev);
   }, [availableAPs, filters.timeRange]);

@@ -23,7 +23,9 @@ def get_top_aps_ranking(session_id, target_date=None, **filters):
     # Handle date parameter
     if target_date:
         target_date = datetime.strptime(target_date, '%Y-%m-%d').date()
-        df['date'] = pd.to_datetime(df['starttime']).dt.date
+        # Ensure timezone-naive datetime for date extraction
+        df['starttime'] = pd.to_datetime(df['starttime'], utc=True).dt.tz_localize(None)
+        df['date'] = df['starttime'].dt.date
         df = df[df['date'] == target_date]
 
     if df.empty:
@@ -50,7 +52,9 @@ def get_ap_hourly_heatmap(session_id, target_date=None, **filters):
     # Handle date parameter
     if target_date:
         target_date = datetime.strptime(target_date, '%Y-%m-%d').date()
-        df['date'] = pd.to_datetime(df['starttime']).dt.date
+        # Ensure timezone-naive datetime for date extraction
+        df['starttime'] = pd.to_datetime(df['starttime'], utc=True).dt.tz_localize(None)
+        df['date'] = df['starttime'].dt.date
         df = df[df['date'] == target_date]
 
     if df.empty:
@@ -90,8 +94,9 @@ def _calculate_heatmap_data(df):
     if df.empty:
         return []
 
-    # Add hour information
-    df['hour'] = pd.to_datetime(df['starttime']).dt.hour
+    # Ensure timezone-naive datetime for hour extraction
+    df['starttime'] = pd.to_datetime(df['starttime'], utc=True).dt.tz_localize(None)
+    df['hour'] = df['starttime'].dt.hour
 
     # Get all unique buildings and hours
     all_buildings = set(df['start_building'].unique()) | set(df['end_building'].unique())
@@ -131,7 +136,9 @@ def get_building_flows(session_id, target_date=None, **filters):
 
     # Handle date parameter
     if not target_date:
-        dates = pd.to_datetime(df['starttime']).dt.date
+        # Ensure timezone-naive datetime for date extraction
+        df['starttime'] = pd.to_datetime(df['starttime'], utc=True).dt.tz_localize(None)
+        dates = df['starttime'].dt.date
         target_date = dates.min()
     else:
         target_date = datetime.strptime(target_date, '%Y-%m-%d').date()
@@ -145,16 +152,20 @@ def _calculate_building_flows(df, target_date):
     if df.empty:
         return []
 
+    # Ensure timezone-naive datetime for date filtering
+    df['starttime'] = pd.to_datetime(df['starttime'], utc=True).dt.tz_localize(None)
+    df['endtime'] = pd.to_datetime(df['endtime'], utc=True).dt.tz_localize(None)
+
     # Filter data for the target date
-    df['date'] = pd.to_datetime(df['starttime']).dt.date
+    df['date'] = df['starttime'].dt.date
     df_all = df[df['date'] == target_date]
 
     if df_all.empty:
         return []
 
     # Add hour information
-    df_all['starthour'] = pd.to_datetime(df_all['starttime']).dt.hour
-    df_all['endhour'] = pd.to_datetime(df_all['endtime']).dt.hour
+    df_all['starthour'] = df_all['starttime'].dt.hour
+    df_all['endhour'] = df_all['endtime'].dt.hour
 
     # Calculate inflow (number of sessions starting per hour per building)
     inflow = df_all[['user_index', 'starthour', 'start_building']].groupby(

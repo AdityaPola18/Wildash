@@ -85,9 +85,10 @@ def _get_basic_stats(df):
 
 
 def _get_time_range(df):
-    """Calculates the time range"""
-    df['starttime'] = pd.to_datetime(df['starttime'])
-    df['endtime'] = pd.to_datetime(df['endtime'])
+    """Calculates the time range with proper timezone handling"""
+    # Ensure timezone-naive datetime
+    df['starttime'] = pd.to_datetime(df['starttime'], utc=True).dt.tz_localize(None)
+    df['endtime'] = pd.to_datetime(df['endtime'], utc=True).dt.tz_localize(None)
 
     start_date = df['starttime'].min()
     end_date = df['endtime'].max()

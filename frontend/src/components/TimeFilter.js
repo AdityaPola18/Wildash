@@ -1,16 +1,39 @@
 // frontend/src/components/TimeFilter.js
 import React from 'react';
 
-export const TimeFilter = ({ timeRange, dayType, onTimeRangeChange, onDayTypeChange }) => {
+export const TimeFilter = ({ timeRange, dayType, timezone, onTimeRangeChange, onDayTypeChange }) => {
   const dayTypeOptions = [
     { value: 'all', label: 'All Days' },
     { value: 'weekdays', label: 'Weekdays' },
     { value: 'weekends', label: 'Weekends' }
   ];
 
+  const getTimezoneDisplay = (tz) => {
+    const timezoneInfo = {
+      'EST': 'EST (UTC-5)',
+      'EDT': 'EDT (UTC-4)',
+      'CST': 'CST (UTC-6)',
+      'CDT': 'CDT (UTC-5)',
+      'PST': 'PST (UTC-8)',
+      'PDT': 'PDT (UTC-7)',
+      'UTC': 'UTC (UTC+0)'
+    };
+    return timezoneInfo[tz] || 'EST (UTC-5)';
+  };
+
   return (
     <div className="space-y-4">
-      <h4 className="font-medium text-gray-700">Time Filter</h4>
+      <h4 className="font-medium text-gray-700">Time Range</h4>
+
+      {/* Timezone Display Badge */}
+      <div className="flex items-center space-x-2 mb-3">
+        <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span className="text-sm font-medium text-blue-700 bg-blue-100 px-3 py-1 rounded-full">
+          {getTimezoneDisplay(timezone)}
+        </span>
+      </div>
 
       {/* Date Range */}
       <div className="space-y-2">
@@ -36,7 +59,9 @@ export const TimeFilter = ({ timeRange, dayType, onTimeRangeChange, onDayTypeCha
             />
           </div>
         </div>
-        <p className="text-xs text-gray-500">Time includes seconds for precise filtering</p>
+        <p className="text-xs text-gray-500">
+          All times are interpreted in <span className="font-medium text-blue-600">{getTimezoneDisplay(timezone)}</span>
+        </p>
       </div>
 
       {/* Day Type Filter */}

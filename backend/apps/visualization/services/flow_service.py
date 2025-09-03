@@ -17,7 +17,9 @@ def get_od_flow(session_id, target_date=None, **filters):
     df = apply_filters(df, **filters)
 
     if not target_date:
-        dates = pd.to_datetime(df['starttime']).dt.date
+        # Ensure timezone-naive datetime for date extraction
+        df['starttime'] = pd.to_datetime(df['starttime'], utc=True).dt.tz_localize(None)
+        dates = df['starttime'].dt.date
         target_date = dates.min()
     else:
         target_date = datetime.strptime(target_date, '%Y-%m-%d').date()
@@ -41,12 +43,16 @@ def get_map_flow(session_id, target_date=None, **filters):
     df = apply_filters(df, **filters)
 
     if not target_date:
-        dates = pd.to_datetime(df['starttime']).dt.date
+        # Ensure timezone-naive datetime for date extraction
+        df['starttime'] = pd.to_datetime(df['starttime'], utc=True).dt.tz_localize(None)
+        dates = df['starttime'].dt.date
         target_date = dates.min()
     else:
         target_date = datetime.strptime(target_date, '%Y-%m-%d').date()
 
-    df['date'] = pd.to_datetime(df['starttime']).dt.date
+    # Ensure consistent timezone handling
+    df['starttime'] = pd.to_datetime(df['starttime'], utc=True).dt.tz_localize(None)
+    df['date'] = df['starttime'].dt.date
     df_filtered = df[df['date'] == target_date]
 
     if df_filtered.empty:
@@ -62,11 +68,13 @@ def get_map_flow(session_id, target_date=None, **filters):
 
 
 def _get_od_flow_data(df, target_date):
-    """Extract OD flow data"""
+    """Extract OD flow data with proper timezone handling"""
     if df.empty:
         return pd.DataFrame()
 
-    df['date'] = pd.to_datetime(df['starttime']).dt.date
+    # Ensure timezone-naive datetime
+    df['starttime'] = pd.to_datetime(df['starttime'], utc=True).dt.tz_localize(None)
+    df['date'] = df['starttime'].dt.date
     df1 = df[df['date'] == target_date]
 
     if df1.empty:
@@ -106,8 +114,11 @@ def _extract_od_movements(df1):
         "Endlng1": "end_lng"
     })
 
-    df1_od['duration'] = (pd.to_datetime(df1_od['endtime'], format="mixed") -
-                          pd.to_datetime(df1_od['starttime'], format="mixed")) / np.timedelta64(1, 's')
+    # Ensure timezone-naive datetime for duration calculation
+    df1_od['starttime'] = pd.to_datetime(df1_od['starttime'], utc=True).dt.tz_localize(None)
+    df1_od['endtime'] = pd.to_datetime(df1_od['endtime'], utc=True).dt.tz_localize(None)
+
+    df1_od['duration'] = (df1_od['endtime'] - df1_od['starttime']) / np.timedelta64(1, 's')
 
     df1_od = df1_od[df1_od['duration'] >= 0]
     df1_od = df1_od.loc[df1_od['start_building'] != df1_od['end_building']]
@@ -235,7 +246,9 @@ def _get_flows_data(df, target_date):
 
     building_coords = {}
 
-    df['date'] = pd.to_datetime(df['starttime']).dt.date
+    # Ensure timezone-naive datetime
+    df['starttime'] = pd.to_datetime(df['starttime'], utc=True).dt.tz_localize(None)
+    df['date'] = df['starttime'].dt.date
     df_filtered = df[df['date'] == target_date]
 
     for _, row in df_filtered.iterrows():
