@@ -71,7 +71,6 @@ DATABASES = {
         'PORT': '5432',
     }
 }
-
 # SQLite configuration (commented out)
 # DATABASES = {
 #     'default': {
